@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html class="dark" lang="en">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
 <meta name="description" content="oh-my-symphony — one terminal, one Kanban board, eight AI coding agents. Codex, Claude Code, Gemini, AGY/Antigravity, Kiro, OpenCode, Pi, and Prime Agent running in parallel git worktrees, watched live in a Jira-style TUI and web board." />
 <meta name="theme-color" content="#0B0E14" />
+<meta name="color-scheme" content="dark" />
 
 <title>oh-my-symphony — One terminal. One Kanban board. Eight AI coding agents.</title>
 
@@ -15,215 +18,80 @@
 <meta property="og:image" content="https://cskwork.github.io/oh-my-symphony/tui-screenshot.svg" />
 <meta name="twitter:card" content="summary_large_image" />
 
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
-
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<script id="tailwind-config">
-  tailwind.config = {
-    darkMode: "class",
-    theme: {
-      extend: {
-        colors: {
-          surface: "#0B0E14",
-          "surface-container": "#151921",
-          "surface-container-low": "#10141B",
-          "surface-container-lowest": "#07090D",
-          "on-surface": "#E5E2DB",
-          "on-surface-variant": "#8A919E",
-          "on-background": "#BFBDB6",
-          background: "#0B0E14",
-          primary: "#FFB454",
-          "primary-dim": "#FFB961",
-          "on-primary": "#0B0E14",
-          secondary: "#7FD1B9",
-          "on-secondary": "#0B0E14",
-          outline: "#272D38",
-          "outline-variant": "#1B2029",
-          danger: "#FF6D6D"
-        },
-        borderRadius: {
-          DEFAULT: "4px",
-          sm: "4px",
-          md: "4px",
-          lg: "4px",
-          xl: "4px"
-        },
-        spacing: {
-          gutter: "24px",
-          "margin-mobile": "16px",
-          "margin-desktop": "48px",
-          "container-max": "1280px"
-        },
-        fontFamily: {
-          mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
-          sans: ['"Inter"', "ui-sans-serif", "system-ui", "Segoe UI", "Roboto", "sans-serif"]
-        },
-        fontSize: {
-          "headline-xl": ["48px", { lineHeight: "1.1", letterSpacing: "-0.02em", fontWeight: "700" }],
-          "headline-lg": ["32px", { lineHeight: "1.2", fontWeight: "600" }],
-          "headline-md": ["24px", { lineHeight: "1.3", fontWeight: "600" }],
-          "body-lg": ["18px", { lineHeight: "1.6", fontWeight: "400" }],
-          "body-md": ["16px", { lineHeight: "1.5", fontWeight: "400" }],
-          "label-md": ["14px", { lineHeight: "1.2", letterSpacing: "0.05em", fontWeight: "500" }],
-          "code-sm": ["13px", { lineHeight: "1.5", fontWeight: "400" }]
-        },
-        maxWidth: {
-          "container-max": "1280px"
-        }
-      }
-    }
-  };
-</script>
-
-<style>
-  html, body { background-color: #0B0E14; }
-  body { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; color: #E5E2DB; }
-  .font-mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .font-sans { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; }
-
-  /* subtle terminal scanline texture */
-  .terminal-scanline::before {
-    content: "";
-    position: fixed; inset: 0;
-    background: repeating-linear-gradient(
-      to bottom,
-      rgba(255, 255, 255, 0) 0px,
-      rgba(255, 255, 255, 0) 3px,
-      rgba(0, 0, 0, 0.18) 3px,
-      rgba(0, 0, 0, 0.18) 4px
-    );
-    pointer-events: none;
-    z-index: 1;
-    opacity: 0.35;
-  }
-
-  /* dot-grid hero background */
-  .hero-grid {
-    background-image:
-      radial-gradient(rgba(255, 180, 84, 0.06) 1px, transparent 1px),
-      radial-gradient(rgba(127, 209, 185, 0.04) 1px, transparent 1px);
-    background-size: 32px 32px, 64px 64px;
-    background-position: 0 0, 16px 16px;
-  }
-
-  .cursor-blink {
-    display: inline-block;
-    width: 0.55ch;
-    height: 1em;
-    background: #FFB454;
-    vertical-align: -2px;
-    animation: blink 1s step-end infinite;
-  }
-  @keyframes blink { 50% { opacity: 0; } }
-
-  .running-dot {
-    display: inline-block;
-    width: 8px; height: 8px;
-    border-radius: 9999px;
-    background: #7FD1B9;
-    box-shadow: 0 0 6px rgba(127, 209, 185, 0.6);
-    animation: pulse 1.4s ease-in-out infinite;
-  }
-  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-
-  .terminal-card {
-    background: #151921;
-    border: 1px solid #272D38;
-  }
-  .terminal-bar {
-    background: #10141B;
-    border-bottom: 1px solid #272D38;
-  }
-  .term-dot { width: 10px; height: 10px; border-radius: 9999px; display: inline-block; }
-
-  a, button { transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease; }
-
-  .feature-card:hover { border-color: #FFB454; }
-  .feature-card:hover .feature-prompt { color: #FFB454; }
-
-  table.matrix th, table.matrix td { border-bottom: 1px solid #1B2029; }
-  table.matrix tr:hover td { background: #10141B; }
-
-  /* Reserve space so content sits above the scanline overlay */
-  main, nav, footer { position: relative; z-index: 2; }
-
-  ::selection { background: rgba(255, 180, 84, 0.35); color: #0B0E14; }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com" referrerpolicy="no-referrer" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin referrerpolicy="no-referrer" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" referrerpolicy="no-referrer" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B0E14'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-size='16' font-weight='700' fill='%2338BDF8'%3ES%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+<script src="app.js" defer></script>
 </head>
 
-<body class="bg-surface text-on-surface min-h-screen overflow-x-hidden terminal-scanline">
+<body class="terminal-scanline">
+
+<a class="skip-link" href="#top">Skip to content</a>
 
 <!-- =========================================================
   Top Navigation
 ========================================================== -->
-<nav class="sticky top-0 z-50 bg-surface/95 backdrop-blur border-b border-outline">
-  <div class="max-w-container-max mx-auto h-16 px-margin-mobile md:px-margin-desktop flex items-center justify-between">
-    <a href="#top" class="flex items-center gap-3 font-mono text-on-surface">
-      <span class="text-primary text-[18px] leading-none">▲</span>
-      <span class="text-[15px] font-semibold tracking-tight">oh-my-symphony</span>
-      <span class="hidden md:inline text-[11px] font-mono text-on-surface-variant border border-outline px-2 py-[2px] rounded">v0.30.3</span>
+<nav class="site-nav" aria-label="Primary">
+  <div class="container site-nav__inner">
+    <a href="#top" class="brand">
+      <span class="brand__mark" aria-hidden="true">▲</span>
+      <span class="brand__name">oh-my-symphony</span>
+      <span class="brand__version">v0.30.3</span>
     </a>
-    <div class="flex items-center gap-2 md:gap-6">
-      <a href="#features" data-i18n="nav.features" class="hidden md:inline font-mono text-[13px] text-on-surface-variant hover:text-primary">features</a>
-      <a href="#quickstart" data-i18n="nav.quickstart" class="hidden md:inline font-mono text-[13px] text-on-surface-variant hover:text-primary">quickstart</a>
-      <a href="#agents" data-i18n="nav.agents" class="hidden md:inline font-mono text-[13px] text-on-surface-variant hover:text-primary">agents</a>
-      <a href="https://symphony-prototypes.vercel.app/" data-i18n="nav.demo" class="hidden md:inline font-mono text-[13px] text-on-surface-variant hover:text-primary">live demo</a>
-      <a href="https://github.com/cskwork/oh-my-symphony" class="hidden sm:inline font-mono text-[13px] text-on-surface-variant hover:text-primary">github</a>
-      <button id="lang-toggle" type="button" aria-label="한국어로 전환" class="font-mono text-[13px] text-on-surface-variant hover:text-primary border border-outline rounded px-2 py-[5px]">한국어</button>
-      <a href="#quickstart" data-i18n="nav.cta" class="font-mono text-[13px] bg-primary text-on-primary px-3 py-[7px] rounded font-semibold hover:bg-primary-dim">Get Started →</a>
+    <div class="site-nav__links">
+      <a href="#features" data-i18n="nav.features" class="nav-link">features</a>
+      <a href="#quickstart" data-i18n="nav.quickstart" class="nav-link">quickstart</a>
+      <a href="#agents" data-i18n="nav.agents" class="nav-link">agents</a>
+      <a href="https://symphony-prototypes.vercel.app/" data-i18n="nav.demo" class="nav-link">live demo</a>
+      <a href="https://github.com/cskwork/oh-my-symphony" class="nav-link nav-link--sm">github</a>
+      <button id="lang-toggle" type="button" lang="ko" aria-label="한국어로 전환" class="lang-toggle">한국어</button>
+      <a href="#quickstart" data-i18n="nav.cta" class="btn btn--primary btn--nav">Get Started →</a>
     </div>
   </div>
 </nav>
 
-<main id="top">
+<main id="top" tabindex="-1">
 
 <!-- =========================================================
   Hero
 ========================================================== -->
-<section class="border-b border-outline hero-grid">
-  <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-16 md:py-24">
+<section class="section hero-grid">
+  <div class="container hero">
 
-    <div class="max-w-3xl">
-      <div class="font-mono text-[12px] text-secondary mb-4 flex items-center gap-2">
-        <span class="text-primary">$</span>
-        <span class="text-on-surface-variant">symphony</span>
-        <span class="text-on-surface">tui ./WORKFLOW.md</span>
-        <span class="cursor-blink ml-1"></span>
+    <div class="hero__intro">
+      <div class="prompt-line ok" aria-hidden="true">
+        <span class="accent">$</span>
+        <span class="muted">symphony</span>
+        <span class="fg">tui ./WORKFLOW.md</span>
+        <span class="cursor-blink"></span>
       </div>
 
-      <h1 data-i18n="hero.h1" class="font-mono text-[34px] md:text-headline-xl text-on-surface mb-6">
-        One terminal.<br/>
-        One Kanban board.<br/>
-        <span class="text-primary">Eight AI coding agents.</span>
-      </h1>
+      <h1 data-i18n="hero.h1" class="hero__title">One terminal.<br />One Kanban board.<br /><span class="accent">Eight AI coding agents.</span></h1>
 
-      <p data-i18n="hero.sub" class="font-sans text-body-lg text-on-background max-w-2xl mb-8">
-        <span class="font-mono text-secondary">Codex</span> ·
-        <span class="font-mono text-secondary">Claude&nbsp;Code</span> ·
-        <span class="font-mono text-secondary">Gemini</span> ·
-        <span class="font-mono text-secondary">AGY</span> ·
-        <span class="font-mono text-secondary">Kiro</span> ·
-        <span class="font-mono text-secondary">OpenCode</span> ·
-        <span class="font-mono text-secondary">Pi</span> ·
-        <span class="font-mono text-secondary">Prime&nbsp;Agent</span>
-        — pick per ticket, run in parallel inside isolated <span class="font-mono text-primary">git&nbsp;worktree</span>s,
+      <p data-i18n="hero.sub" class="hero__sub">
+        <span class="agent">Codex</span> ·
+        <span class="agent">Claude&nbsp;Code</span> ·
+        <span class="agent">Gemini</span> ·
+        <span class="agent">AGY</span> ·
+        <span class="agent">Kiro</span> ·
+        <span class="agent">OpenCode</span> ·
+        <span class="agent">Pi</span> ·
+        <span class="agent">Prime&nbsp;Agent</span>
+        — pick per ticket, run in parallel inside isolated <span class="mono accent">git&nbsp;worktree</span>s,
         watch live in a Jira-style TUI you never have to leave your terminal for.
       </p>
 
-      <div class="flex flex-wrap gap-3">
-        <a href="#quickstart" data-i18n="hero.cta1"
-           class="inline-flex items-center gap-2 bg-primary text-on-primary font-mono text-[14px] font-semibold px-5 py-3 rounded hover:bg-primary-dim">
-          Try it in 60 seconds <span>→</span>
+      <div class="btn-row">
+        <a href="#quickstart" class="btn btn--primary">
+          <span data-i18n="hero.cta1">Try it in 60 seconds</span> <span aria-hidden="true">→</span>
         </a>
-        <a href="https://github.com/cskwork/oh-my-symphony"
-           class="inline-flex items-center gap-2 border border-secondary text-secondary font-mono text-[14px] font-semibold px-5 py-3 rounded hover:bg-secondary/10">
+        <a href="https://github.com/cskwork/oh-my-symphony" class="btn btn--outline-secondary">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
           <span data-i18n="hero.cta2">View on GitHub</span>
         </a>
-        <a href="https://symphony-prototypes.vercel.app/"
-           class="inline-flex items-center gap-2 border border-outline text-on-surface font-mono text-[14px] font-semibold px-5 py-3 rounded hover:border-primary hover:text-primary">
+        <a href="https://symphony-prototypes.vercel.app/" class="btn btn--outline">
           <span class="running-dot" aria-hidden="true"></span>
           <span data-i18n="hero.cta3">Live Web Demo</span>
         </a>
@@ -231,25 +99,25 @@
     </div>
 
     <!-- Live Kanban screenshot card -->
-    <div class="terminal-card rounded mt-12 md:mt-16">
-      <div class="terminal-bar flex items-center gap-3 px-4 py-2">
-        <span class="term-dot bg-[#FF6D6D]"></span>
-        <span class="term-dot bg-[#FFB454]"></span>
-        <span class="term-dot bg-[#7FD1B9]"></span>
-        <span class="font-mono text-[12px] text-on-surface-variant ml-2">symphony@tui — WORKFLOW.md</span>
-        <span class="ml-auto font-mono text-[11px] text-on-surface-variant">
-          running=<span class="text-secondary">2</span> · retry=<span class="text-primary">1</span> · tokens=<span class="text-on-surface">111,840</span>
+    <div class="terminal-card terminal-card--hero">
+      <div class="terminal-bar">
+        <span class="term-dot term-dot--red" aria-hidden="true"></span>
+        <span class="term-dot term-dot--amber" aria-hidden="true"></span>
+        <span class="term-dot term-dot--green" aria-hidden="true"></span>
+        <span class="terminal-bar__title">symphony@tui — WORKFLOW.md</span>
+        <span class="terminal-bar__meta">
+          running=<span class="ok">2</span> · retry=<span class="accent">1</span> · tokens=<span class="fg">111,840</span>
         </span>
       </div>
-      <div class="p-3 md:p-4">
-        <img src="tui-screenshot.svg"
+      <div class="terminal-card__media">
+        <img src="tui-screenshot.svg" width="2214" height="1026" class="shot shot--tui"
              alt="oh-my-symphony Kanban TUI showing columns Todo, In Progress, Review, Done, Archive with cards DEMO-104, DEMO-098, DEMO-122 and live token counters and running indicators."
-             class="w-full rounded-sm" loading="eager" />
+             loading="eager" fetchpriority="high" decoding="async" />
       </div>
     </div>
 
-    <p data-i18n="hero.caption" class="font-mono text-[12px] text-on-surface-variant mt-4 max-w-3xl">
-      <span class="text-primary">›</span> columns are your tracker's states · cards show active agent, turn count, last event, accumulated tokens · ● running, ↻ retry queued, ✓ done.
+    <p data-i18n="hero.caption" class="hero__caption">
+      <span class="accent">›</span> columns are your tracker's states · cards show active agent, turn count, last event, accumulated tokens · ● running, ↻ retry queued, ✓ done.
     </p>
   </div>
 </section>
@@ -257,134 +125,135 @@
 <!-- =========================================================
   Web workspace showcase
 ========================================================== -->
-<section id="web-ui" class="border-b border-outline bg-surface-container-low">
-  <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-16 md:py-20 grid grid-cols-1 lg:grid-cols-5 gap-10 items-start">
+<section id="web-ui" class="section section--alt">
+  <div class="container section__body split split--2-3">
 
-    <div class="lg:col-span-2">
-      <div class="border-l-2 border-primary pl-6 mb-8">
-        <h2 class="font-mono text-headline-lg text-on-surface flex items-center gap-3">
-          <span class="text-primary">&gt;</span> <span data-i18n="web.title">Web workspace</span>
+    <div>
+      <div class="section-head">
+        <h2 class="section-title">
+          <span class="accent" aria-hidden="true">&gt;</span> <span data-i18n="web.title">Web workspace</span>
         </h2>
-        <p data-i18n="web.sub" class="font-sans text-body-md text-on-surface-variant mt-2">
+        <p data-i18n="web.sub" class="section-sub">
           The same board in your browser. Decide in the Inbox, operate in the Kanban, and keep the TUI for the terminal.
         </p>
       </div>
 
-      <ul class="space-y-4 font-sans text-body-md text-on-background">
-        <li class="flex gap-3">
-          <span class="font-mono text-secondary shrink-0">›</span>
-          <span data-i18n="web.b1">Dedicated <code class="font-mono text-primary text-[13px]">#/inbox</code> decision queue with colored inline diff and IME-safe review feedback.</span>
+      <ul class="bullets">
+        <li>
+          <span class="bullets__mark" aria-hidden="true">›</span>
+          <span data-i18n="web.b1">Dedicated <code>#/inbox</code> decision queue with colored inline diff and IME-safe review feedback.</span>
         </li>
-        <li class="flex gap-3">
-          <span class="font-mono text-secondary shrink-0">›</span>
-          <span data-i18n="web.b2"><code class="font-mono text-primary text-[13px]">Search… ⌘K</code> Command Palette plus <code class="font-mono text-primary text-[13px]">a</code>/<code class="font-mono text-primary text-[13px]">c</code>/<code class="font-mono text-primary text-[13px]">d</code>/<code class="font-mono text-primary text-[13px]">b</code> single-key triage shortcuts.</span>
+        <li>
+          <span class="bullets__mark" aria-hidden="true">›</span>
+          <span data-i18n="web.b2"><code>Search… ⌘K</code> Command Palette plus <code>a</code>/<code>c</code>/<code>d</code>/<code>b</code> single-key triage shortcuts.</span>
         </li>
-        <li class="flex gap-3">
-          <span class="font-mono text-secondary shrink-0">›</span>
-          <span data-i18n="web.b3">Full-width mobile bottom bar and <code class="font-mono text-primary text-[13px]">More</code> sheet with 44px+ targets, light and dark themes, and EN/KO parity.</span>
+        <li>
+          <span class="bullets__mark" aria-hidden="true">›</span>
+          <span data-i18n="web.b3">Full-width mobile bottom bar and <code>More</code> sheet with 44px+ targets, light and dark themes, and EN/KO parity.</span>
         </li>
       </ul>
 
-      <a href="https://symphony-prototypes.vercel.app/" data-i18n="web.try"
-         class="inline-flex items-center gap-2 mt-8 font-mono text-[14px] font-semibold text-secondary hover:text-primary">
-        Try interactive web UI →
-      </a>
+      <a href="https://symphony-prototypes.vercel.app/" data-i18n="web.try" class="cta-link">Try interactive web UI →</a>
     </div>
 
-    <div class="lg:col-span-3 terminal-card rounded">
-      <div class="terminal-bar flex flex-wrap items-center gap-3 px-4 py-2">
-        <span class="term-dot bg-[#FF6D6D]"></span>
-        <span class="term-dot bg-[#FFB454]"></span>
-        <span class="term-dot bg-[#7FD1B9]"></span>
-        <span id="web-ui-path" class="font-mono text-[12px] text-on-surface-variant ml-2">127.0.0.1:9999/#/inbox</span>
-        <div class="ml-auto flex gap-1" role="tablist" aria-label="Web workspace views">
+    <div class="terminal-card">
+      <div class="terminal-bar">
+        <span class="term-dot term-dot--red" aria-hidden="true"></span>
+        <span class="term-dot term-dot--amber" aria-hidden="true"></span>
+        <span class="term-dot term-dot--green" aria-hidden="true"></span>
+        <span id="web-ui-path" class="terminal-bar__title">127.0.0.1:9999/#/inbox</span>
+        <div class="tablist" role="tablist" aria-label="Web workspace views">
           <button type="button" role="tab" id="web-tab-inbox" aria-selected="true" aria-controls="web-ui-panel"
                   data-shot="inbox-ui-screenshot.png" data-path="127.0.0.1:9999/#/inbox"
                   data-alt="Symphony web Inbox at #/inbox: a decision queue beside a ticket with a colored inline diff and review feedback box."
-                  class="web-tab font-mono text-[12px] px-3 py-[5px] rounded border border-primary text-primary">
+                  class="web-tab tab">
             <span data-i18n="web.tab1">Inbox Workspace</span>
           </button>
-          <button type="button" role="tab" id="web-tab-board" aria-selected="false" aria-controls="web-ui-panel"
+          <button type="button" role="tab" id="web-tab-board" aria-selected="false" aria-controls="web-ui-panel" tabindex="-1"
                   data-shot="admin-ui-screenshot.png" data-path="127.0.0.1:9999/#/board"
                   data-alt="Symphony web Kanban at #/board in Operate mode, with lanes of ticket cards and running indicators."
-                  class="web-tab font-mono text-[12px] px-3 py-[5px] rounded border border-outline text-on-surface-variant hover:text-primary">
+                  class="web-tab tab">
             <span data-i18n="web.tab2">Kanban Board</span>
           </button>
         </div>
       </div>
-      <div id="web-ui-panel" role="tabpanel" aria-labelledby="web-tab-inbox" class="p-3 md:p-4">
-        <img id="web-ui-shot" src="inbox-ui-screenshot.png"
+      <div id="web-ui-panel" role="tabpanel" aria-labelledby="web-tab-inbox" class="terminal-card__media">
+        <img id="web-ui-shot" src="inbox-ui-screenshot.png" width="2880" height="1800" class="shot"
              alt="Symphony web Inbox at #/inbox: a decision queue beside a ticket with a colored inline diff and review feedback box."
-             class="w-full rounded-sm" loading="lazy" />
+             loading="lazy" decoding="async" />
       </div>
     </div>
 
   </div>
 </section>
 
-<section class="border-b border-outline"><div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8"><p class="font-sans text-on-surface-variant" data-i18n="workflow.current">Default: approve the chat intent once, then Todo → In Progress → Verify → Document → Done runs automatically. Human Review is an exception. Deep: the request reaches Review → Done and unlocks separate Build → QA → Verify → Document tickets. The orchestrator owns the configured merge; release publication is separate.</p></div></section>
+<section class="section">
+  <div class="container section__body--note">
+    <p class="note" data-i18n="workflow.current">Default: approve the chat intent once, then Todo → In Progress → Verify → Document → Done runs automatically. Human Review is an exception. Deep: the request reaches Review → Done and unlocks separate Build → QA → Verify → Document tickets. The orchestrator owns the configured merge; release publication is separate.</p>
+  </div>
+</section>
 
 <!-- =========================================================
   Features
 ========================================================== -->
-<section id="features" class="border-b border-outline">
-  <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-16 md:py-20">
-    <div class="border-l-2 border-secondary pl-6 mb-12">
-      <h2 class="font-mono text-headline-lg text-on-surface flex items-center gap-3">
-        <span class="text-secondary">&gt;</span> <span data-i18n="feat.title">Why Symphony</span>
+<section id="features" class="section">
+  <div class="container section__body">
+    <div class="section-head section-head--secondary section-head--lg">
+      <h2 class="section-title">
+        <span class="ok" aria-hidden="true">&gt;</span> <span data-i18n="feat.title">Why Symphony</span>
       </h2>
-      <p data-i18n="feat.sub" class="font-sans text-body-md text-on-surface-variant mt-2 max-w-2xl">
+      <p data-i18n="feat.sub" class="section-sub">
         A file-first orchestrator fork with eight agents, a Jira-style TUI, a built-in web board, and local reliability guardrails.
       </p>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="card-grid">
 
-      <div class="feature-card terminal-card rounded p-6">
-        <div class="font-mono text-[11px] text-on-surface-variant feature-prompt mb-3">[01] vendor</div>
-        <h3 data-i18n="feat.c1.h" class="font-mono text-headline-md text-on-surface mb-2">No vendor lock-in</h3>
-        <p data-i18n="feat.c1.b" class="font-sans text-body-md text-on-background">
-          Swap Codex ↔ Claude Code ↔ Gemini ↔ AGY ↔ Kiro ↔ OpenCode ↔ Pi ↔ Prime Agent with one YAML line. New agents drop in behind a thin <code class="font-mono text-primary text-[13px]">AgentBackend</code> Protocol.
+      <div class="feature-card terminal-card card">
+        <div class="card__label">[01] vendor</div>
+        <h3 data-i18n="feat.c1.h" class="card__title">No vendor lock-in</h3>
+        <p data-i18n="feat.c1.b" class="card__body">
+          Swap Codex ↔ Claude Code ↔ Gemini ↔ AGY ↔ Kiro ↔ OpenCode ↔ Pi ↔ Prime Agent with one YAML line. New agents drop in behind a thin <code>AgentBackend</code> Protocol.
         </p>
       </div>
 
-      <div class="feature-card terminal-card rounded p-6">
-        <div class="font-mono text-[11px] text-on-surface-variant feature-prompt mb-3">[02] visibility</div>
-        <h3 data-i18n="feat.c2.h" class="font-mono text-headline-md text-on-surface mb-2">Live progress</h3>
-        <p data-i18n="feat.c2.b" class="font-sans text-body-md text-on-background">
+      <div class="feature-card terminal-card card">
+        <div class="card__label">[02] visibility</div>
+        <h3 data-i18n="feat.c2.h" class="card__title">Live progress</h3>
+        <p data-i18n="feat.c2.b" class="card__body">
           Turn count, last event, accumulated tokens, and rate-limit headroom for every running card. No more "is it stuck or just thinking?" — and no SaaS dashboard to log into.
         </p>
       </div>
 
-      <div class="feature-card terminal-card rounded p-6">
-        <div class="font-mono text-[11px] text-on-surface-variant feature-prompt mb-3">[03] concurrency</div>
-        <h3 data-i18n="feat.c3.h" class="font-mono text-headline-md text-on-surface mb-2">Parallel by default</h3>
-        <p data-i18n="feat.c3.b" class="font-sans text-body-md text-on-background">
-          Every ticket gets its own <code class="font-mono text-primary text-[13px]">git&nbsp;worktree</code> workspace. Agents can't step on each other. Headless mode mirrors progress to a Markdown file you can <code class="font-mono text-secondary text-[13px]">tail&nbsp;-F</code>.
+      <div class="feature-card terminal-card card">
+        <div class="card__label">[03] concurrency</div>
+        <h3 data-i18n="feat.c3.h" class="card__title">Parallel by default</h3>
+        <p data-i18n="feat.c3.b" class="card__body">
+          Every ticket gets its own <code>git&nbsp;worktree</code> workspace. Agents can't step on each other. Headless mode mirrors progress to a Markdown file you can <code class="code--alt">tail&nbsp;-F</code>.
         </p>
       </div>
 
-      <div class="feature-card terminal-card rounded p-6">
-        <div class="font-mono text-[11px] text-on-surface-variant feature-prompt mb-3">[04] zero-saas</div>
-        <h3 data-i18n="feat.c4.h" class="font-mono text-headline-md text-on-surface mb-2">No SaaS, no API key to try</h3>
-        <p data-i18n="feat.c4.b" class="font-sans text-body-md text-on-background">
-          File-based Markdown Kanban means tickets live in <code class="font-mono text-primary text-[13px]">git</code> next to your code. Linear and Jira are supported external trackers — you don't need either one.
+      <div class="feature-card terminal-card card">
+        <div class="card__label">[04] zero-saas</div>
+        <h3 data-i18n="feat.c4.h" class="card__title">No SaaS, no API key to try</h3>
+        <p data-i18n="feat.c4.b" class="card__body">
+          File-based Markdown Kanban means tickets live in <code>git</code> next to your code. Linear and Jira are supported external trackers — you don't need either one.
         </p>
       </div>
 
-      <div class="feature-card terminal-card rounded p-6">
-        <div class="font-mono text-[11px] text-on-surface-variant feature-prompt mb-3">[05] reliability</div>
-        <h3 data-i18n="feat.c5.h" class="font-mono text-headline-md text-on-surface mb-2">Crash-safe local state</h3>
-        <p data-i18n="feat.c5.b" class="font-sans text-body-md text-on-background">
+      <div class="feature-card terminal-card card">
+        <div class="card__label">[05] reliability</div>
+        <h3 data-i18n="feat.c5.h" class="card__title">Crash-safe local state</h3>
+        <p data-i18n="feat.c5.b" class="card__body">
           SQLite run leases block duplicate dispatch after restart, and issue flags keep retry, pause, and budget-exhausted state visible across process exit.
         </p>
       </div>
 
-      <div class="feature-card terminal-card rounded p-6">
-        <div class="font-mono text-[11px] text-on-surface-variant feature-prompt mb-3">[06] tooling</div>
-        <h3 data-i18n="feat.c6.h" class="font-mono text-headline-md text-on-surface mb-2">Operator-grade tooling</h3>
-        <p data-i18n="feat.c6.b" class="font-sans text-body-md text-on-background">
-          <code class="font-mono text-primary text-[13px]">symphony&nbsp;doctor</code> catches common first-run failures. <code class="font-mono text-primary text-[13px]">symphony&nbsp;service</code> runs one managed background service per workflow. <code class="font-mono text-primary text-[13px]">/api/v1/health</code> reports runtime health.
+      <div class="feature-card terminal-card card">
+        <div class="card__label">[06] tooling</div>
+        <h3 data-i18n="feat.c6.h" class="card__title">Operator-grade tooling</h3>
+        <p data-i18n="feat.c6.b" class="card__body">
+          <code>symphony&nbsp;doctor</code> catches common first-run failures. <code>symphony&nbsp;service</code> runs one managed background service per workflow. <code>/api/v1/health</code> reports runtime health.
         </p>
       </div>
 
@@ -395,43 +264,43 @@
 <!-- =========================================================
   Quickstart
 ========================================================== -->
-<section id="quickstart" class="border-b border-outline bg-surface-container-low">
-  <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-16 md:py-20 grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+<section id="quickstart" class="section section--alt">
+  <div class="container section__body split split--1-1">
 
     <div>
-      <div class="border-l-2 border-primary pl-6 mb-8">
-        <h2 class="font-mono text-headline-lg text-on-surface flex items-center gap-3">
-          <span class="text-primary">&gt;</span> <span data-i18n="qs.title">Try it in 60 seconds</span>
+      <div class="section-head">
+        <h2 class="section-title">
+          <span class="accent" aria-hidden="true">&gt;</span> <span data-i18n="qs.title">Try it in 60 seconds</span>
         </h2>
-        <p data-i18n="qs.sub" class="font-sans text-body-md text-on-surface-variant mt-2">
+        <p data-i18n="qs.sub" class="section-sub">
           Start with the file-board workflow, run doctor, then open the TUI or the web board. The README includes a no-agent mock backend walkthrough.
         </p>
       </div>
 
-      <ol class="space-y-6">
-        <li class="flex gap-4">
-          <span class="font-mono text-[18px] text-primary leading-none w-8 shrink-0">01</span>
+      <ol class="steps">
+        <li>
+          <span class="steps__num" aria-hidden="true">01</span>
           <div>
-            <h3 data-i18n="qs.s1.h" class="font-mono text-headline-md text-on-surface mb-1">Install</h3>
-            <p data-i18n="qs.s1.b" class="font-sans text-body-md text-on-background">
-              Install the <code class="font-mono text-primary text-[13px]">symphony</code> CLI with <code class="font-mono text-primary text-[13px]">uv tool install</code> (Python 3.12+), then run <code class="font-mono text-primary text-[13px]">symphony project create</code> to get a <code class="font-mono text-primary text-[13px]">WORKFLOW.md</code>, <code class="font-mono text-primary text-[13px]">AGENTS.md</code>, and a file board.
+            <h3 data-i18n="qs.s1.h" class="steps__title">Install</h3>
+            <p data-i18n="qs.s1.b" class="steps__body">
+              Install the <code>symphony</code> CLI with <code>uv tool install</code> (Python 3.12+), then run <code>symphony project create</code> to get a <code>WORKFLOW.md</code>, <code>AGENTS.md</code>, and a file board.
             </p>
           </div>
         </li>
-        <li class="flex gap-4">
-          <span class="font-mono text-[18px] text-primary leading-none w-8 shrink-0">02</span>
+        <li>
+          <span class="steps__num" aria-hidden="true">02</span>
           <div>
-            <h3 data-i18n="qs.s2.h" class="font-mono text-headline-md text-on-surface mb-1">Launch the TUI</h3>
-            <p data-i18n="qs.s2.b" class="font-sans text-body-md text-on-background">
-              Point Symphony at any <code class="font-mono text-primary text-[13px]">WORKFLOW.md</code>. Columns become Kanban lanes, cards become tickets.
+            <h3 data-i18n="qs.s2.h" class="steps__title">Launch the TUI</h3>
+            <p data-i18n="qs.s2.b" class="steps__body">
+              Point Symphony at any <code>WORKFLOW.md</code>. Columns become Kanban lanes, cards become tickets.
             </p>
           </div>
         </li>
-        <li class="flex gap-4">
-          <span class="font-mono text-[18px] text-primary leading-none w-8 shrink-0">03</span>
+        <li>
+          <span class="steps__num" aria-hidden="true">03</span>
           <div>
-            <h3 data-i18n="qs.s3.h" class="font-mono text-headline-md text-on-surface mb-1">Watch agents pick up tickets</h3>
-            <p data-i18n="qs.s3.b" class="font-sans text-body-md text-on-background">
+            <h3 data-i18n="qs.s3.h" class="steps__title">Watch agents pick up tickets</h3>
+            <p data-i18n="qs.s3.b" class="steps__body">
               Add a ticket; the configured agent claims it, runs in its own git worktree, and streams turn counts + tokens live.
             </p>
           </div>
@@ -439,23 +308,23 @@
       </ol>
     </div>
 
-    <div class="terminal-card rounded">
-      <div class="terminal-bar flex items-center gap-3 px-4 py-2">
-        <span class="term-dot bg-[#FF6D6D]"></span>
-        <span class="term-dot bg-[#FFB454]"></span>
-        <span class="term-dot bg-[#7FD1B9]"></span>
-        <span class="font-mono text-[12px] text-on-surface-variant ml-2">~/code/your-project</span>
+    <div class="terminal-card">
+      <div class="terminal-bar">
+        <span class="term-dot term-dot--red" aria-hidden="true"></span>
+        <span class="term-dot term-dot--amber" aria-hidden="true"></span>
+        <span class="term-dot term-dot--green" aria-hidden="true"></span>
+        <span class="terminal-bar__title">~/code/your-project</span>
       </div>
-      <pre class="font-mono text-code-sm text-on-surface p-5 md:p-6 overflow-x-auto leading-relaxed"><span class="text-on-surface-variant"># 1. install the CLI</span>
-<span class="text-secondary">$</span> <span class="text-on-surface">uv tool install git+https://github.com/cskwork/oh-my-symphony</span>
+      <pre class="term-pre" tabindex="0"><span class="muted"># 1. install the CLI</span>
+<span class="ok">$</span> uv tool install git+https://github.com/cskwork/oh-my-symphony
 
-<span class="text-on-surface-variant"># 2. create a project (WORKFLOW.md + AGENTS.md + kanban/)</span>
-<span class="text-secondary">$</span> <span class="text-on-surface">symphony project create</span> <span class="text-primary">"My App"</span>
-<span class="text-secondary">$</span> <span class="text-on-surface">cd my-app</span>
+<span class="muted"># 2. create a project (WORKFLOW.md + AGENTS.md + kanban/)</span>
+<span class="ok">$</span> symphony project create <span class="accent">"My App"</span>
+<span class="ok">$</span> cd my-app
 
-<span class="text-on-surface-variant"># 3. preflight, then open the operator view</span>
-<span class="text-secondary">$</span> <span class="text-on-surface">symphony doctor</span> <span class="text-primary">./WORKFLOW.md</span>
-<span class="text-secondary">$</span> <span class="text-on-surface">symphony tui</span> <span class="text-primary">./WORKFLOW.md</span>        <span class="text-on-surface-variant"># or symphony service start ./WORKFLOW.md</span><span class="cursor-blink ml-1"></span></pre>
+<span class="muted"># 3. preflight, then open the operator view</span>
+<span class="ok">$</span> symphony doctor <span class="accent">./WORKFLOW.md</span>
+<span class="ok">$</span> symphony tui <span class="accent">./WORKFLOW.md</span>        <span class="muted"># or symphony service start ./WORKFLOW.md</span><span class="cursor-blink" aria-hidden="true"></span></pre>
     </div>
 
   </div>
@@ -464,103 +333,104 @@
 <!-- =========================================================
   Agent Matrix
 ========================================================== -->
-<section id="agents" class="border-b border-outline">
-  <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-16 md:py-20">
-    <div class="border-l-2 border-primary pl-6 mb-8">
-      <h2 class="font-mono text-headline-lg text-on-surface flex items-center gap-3">
-        <span class="text-primary">&gt;</span> <span data-i18n="am.title">Agent matrix</span>
+<section id="agents" class="section">
+  <div class="container section__body">
+    <div class="section-head">
+      <h2 class="section-title">
+        <span class="accent" aria-hidden="true">&gt;</span> <span data-i18n="am.title">Agent matrix</span>
       </h2>
-      <p data-i18n="am.sub" class="font-sans text-body-md text-on-surface-variant mt-2 max-w-2xl">
-        Each backend is a thin adapter over the agent's official CLI. Set <code class="font-mono text-primary text-[13px]">agent.kind</code> in your <code class="font-mono text-primary text-[13px]">WORKFLOW.md</code> — or mix backends per ticket.
+      <p data-i18n="am.sub" class="section-sub">
+        Each backend is a thin adapter over the agent's official CLI. Set <code>agent.kind</code> in your <code>WORKFLOW.md</code> — or mix backends per ticket.
       </p>
     </div>
 
-    <div class="terminal-card rounded overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="matrix w-full text-left font-mono text-[13px]">
+    <div class="terminal-card terminal-card--clip">
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="agents-caption">
+        <table class="matrix">
+          <caption id="agents-caption" class="visually-hidden">Agent matrix</caption>
           <thead>
-            <tr class="text-on-surface-variant">
-              <th data-i18n="am.th.agent" class="px-5 py-3 border-b border-outline">Agent</th>
-              <th data-i18n="am.th.cli" class="px-5 py-3 border-b border-outline">CLI invocation</th>
-              <th data-i18n="am.th.transport" class="px-5 py-3 border-b border-outline">Transport</th>
-              <th data-i18n="am.th.resume" class="px-5 py-3 border-b border-outline">Resume</th>
-              <th data-i18n="am.th.bestfor" class="px-5 py-3 border-b border-outline">Best for</th>
+            <tr>
+              <th scope="col" data-i18n="am.th.agent">Agent</th>
+              <th scope="col" data-i18n="am.th.cli">CLI invocation</th>
+              <th scope="col" data-i18n="am.th.transport">Transport</th>
+              <th scope="col" data-i18n="am.th.resume">Resume</th>
+              <th scope="col" data-i18n="am.th.bestfor">Best for</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td class="px-5 py-4 text-primary">Codex</td>
-              <td class="px-5 py-4 text-on-surface">codex app-server</td>
-              <td data-i18n="am.r1.transport" class="px-5 py-4 text-on-background">JSON-RPC stdio · multi-turn</td>
-              <td data-i18n="am.r1.resume" class="px-5 py-4 text-secondary">native</td>
-              <td data-i18n="am.r1.bestfor" class="px-5 py-4 font-sans text-on-background">Original Symphony agent · long codebase sessions</td>
+              <th scope="row" class="col-agent">Codex</th>
+              <td class="col-cli">codex app-server</td>
+              <td data-i18n="am.r1.transport" class="col-text">JSON-RPC stdio · multi-turn</td>
+              <td data-i18n="am.r1.resume" class="col-resume">native</td>
+              <td data-i18n="am.r1.bestfor" class="col-best">Original Symphony agent · long codebase sessions</td>
             </tr>
             <tr>
-              <td class="px-5 py-4 text-primary">Claude Code</td>
-              <td class="px-5 py-4 text-on-surface">claude -p --output-format stream-json</td>
-              <td data-i18n="am.r2.transport" class="px-5 py-4 text-on-background">NDJSON events · per-turn subprocess</td>
-              <td class="px-5 py-4 text-secondary">--resume</td>
-              <td data-i18n="am.r2.bestfor" class="px-5 py-4 font-sans text-on-background">Complex multi-file refactors · long planning</td>
+              <th scope="row" class="col-agent">Claude Code</th>
+              <td class="col-cli">claude -p --output-format stream-json</td>
+              <td data-i18n="am.r2.transport" class="col-text">NDJSON events · per-turn subprocess</td>
+              <td class="col-resume">--resume</td>
+              <td data-i18n="am.r2.bestfor" class="col-best">Complex multi-file refactors · long planning</td>
             </tr>
             <tr>
-              <td class="px-5 py-4 text-primary">Gemini</td>
-              <td class="px-5 py-4 text-on-surface">gemini -p ""</td>
-              <td data-i18n="am.r3.transport" class="px-5 py-4 text-on-background">one-shot per turn · stdin → stdout</td>
-              <td data-i18n="am.r3.resume" class="px-5 py-4 text-on-surface-variant">stateless</td>
-              <td data-i18n="am.r3.bestfor" class="px-5 py-4 font-sans text-on-background">Quick edits · large-context one-shots</td>
+              <th scope="row" class="col-agent">Gemini</th>
+              <td class="col-cli">gemini -p ""</td>
+              <td data-i18n="am.r3.transport" class="col-text">one-shot per turn · stdin → stdout</td>
+              <td data-i18n="am.r3.resume" class="col-resume col-resume--muted">stateless</td>
+              <td data-i18n="am.r3.bestfor" class="col-best">Quick edits · large-context one-shots</td>
             </tr>
             <tr>
-              <td class="px-5 py-4 text-primary">AGY / Antigravity</td>
-              <td class="px-5 py-4 text-on-surface">agy --print "$(cat)"</td>
-              <td data-i18n="am.r4.transport" class="px-5 py-4 text-on-background">one-shot per turn · stdin → stdout</td>
-              <td class="px-5 py-4 text-secondary">--continue</td>
-              <td data-i18n="am.r4.bestfor" class="px-5 py-4 font-sans text-on-background">Forward path for Google Antigravity CLI runs</td>
+              <th scope="row" class="col-agent">AGY / Antigravity</th>
+              <td class="col-cli">agy --print "$(cat)"</td>
+              <td data-i18n="am.r4.transport" class="col-text">one-shot per turn · stdin → stdout</td>
+              <td class="col-resume">--continue</td>
+              <td data-i18n="am.r4.bestfor" class="col-best">Forward path for Google Antigravity CLI runs</td>
             </tr>
             <tr>
-              <td class="px-5 py-4 text-primary">Kiro</td>
-              <td class="px-5 py-4 text-on-surface">kiro-cli chat --no-interactive --trust-all-tools "$(cat)"</td>
-              <td data-i18n="am.r5.transport" class="px-5 py-4 text-on-background">plain stdout · headless chat</td>
-              <td class="px-5 py-4 text-secondary">--resume</td>
-              <td data-i18n="am.r5.bestfor" class="px-5 py-4 font-sans text-on-background">Kiro headless workflows with API key or CLI login</td>
+              <th scope="row" class="col-agent">Kiro</th>
+              <td class="col-cli">kiro-cli chat --no-interactive --trust-all-tools "$(cat)"</td>
+              <td data-i18n="am.r5.transport" class="col-text">plain stdout · headless chat</td>
+              <td class="col-resume">--resume</td>
+              <td data-i18n="am.r5.bestfor" class="col-best">Kiro headless workflows with API key or CLI login</td>
             </tr>
             <tr>
-              <td class="px-5 py-4 text-primary">OpenCode</td>
-              <td class="px-5 py-4 text-on-surface">opencode run --format json --auto</td>
-              <td data-i18n="am.r6.transport" class="px-5 py-4 text-on-background">JSON events · per-turn subprocess</td>
-              <td class="px-5 py-4 text-secondary">--session</td>
-              <td data-i18n="am.r6.bestfor" class="px-5 py-4 font-sans text-on-background">Provider-flexible automation through OpenCode's CLI</td>
+              <th scope="row" class="col-agent">OpenCode</th>
+              <td class="col-cli">opencode run --format json --auto</td>
+              <td data-i18n="am.r6.transport" class="col-text">JSON events · per-turn subprocess</td>
+              <td class="col-resume">--session</td>
+              <td data-i18n="am.r6.bestfor" class="col-best">Provider-flexible automation through OpenCode's CLI</td>
             </tr>
             <tr>
-              <td class="px-5 py-4 text-primary">Pi</td>
-              <td class="px-5 py-4 text-on-surface">pi --mode json -p ""</td>
-              <td data-i18n="am.r7.transport" class="px-5 py-4 text-on-background">JSONL events · per-turn subprocess</td>
-              <td class="px-5 py-4 text-secondary">--session</td>
-              <td data-i18n="am.r7.bestfor" class="px-5 py-4 font-sans text-on-background">Multi-backend (Anthropic / OpenAI / Gemini / Bedrock under one CLI)</td>
+              <th scope="row" class="col-agent">Pi</th>
+              <td class="col-cli">pi --mode json -p ""</td>
+              <td data-i18n="am.r7.transport" class="col-text">JSONL events · per-turn subprocess</td>
+              <td class="col-resume">--session</td>
+              <td data-i18n="am.r7.bestfor" class="col-best">Multi-backend (Anthropic / OpenAI / Gemini / Bedrock under one CLI)</td>
             </tr>
             <tr>
-              <td class="px-5 py-4 text-primary">Prime Agent</td>
-              <td class="px-5 py-4 text-on-surface">prime-agent -p --mode json</td>
-              <td class="px-5 py-4 text-on-background">JSONL events · per-turn subprocess</td>
-              <td class="px-5 py-4 text-secondary">--resume</td>
-              <td class="px-5 py-4 font-sans text-on-background">Prime Agent subscriptions and provider API keys</td>
+              <th scope="row" class="col-agent">Prime Agent</th>
+              <td class="col-cli">prime-agent -p --mode json</td>
+              <td class="col-text">JSONL events · per-turn subprocess</td>
+              <td class="col-resume">--resume</td>
+              <td class="col-best">Prime Agent subscriptions and provider API keys</td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
 
-    <div class="terminal-card rounded mt-6">
-      <div class="terminal-bar flex items-center gap-3 px-4 py-2">
-        <span class="term-dot bg-[#FF6D6D]"></span>
-        <span class="term-dot bg-[#FFB454]"></span>
-        <span class="term-dot bg-[#7FD1B9]"></span>
-        <span class="font-mono text-[12px] text-on-surface-variant ml-2">WORKFLOW.md</span>
+    <div class="terminal-card terminal-card--spaced">
+      <div class="terminal-bar">
+        <span class="term-dot term-dot--red" aria-hidden="true"></span>
+        <span class="term-dot term-dot--amber" aria-hidden="true"></span>
+        <span class="term-dot term-dot--green" aria-hidden="true"></span>
+        <span class="terminal-bar__title">WORKFLOW.md</span>
       </div>
-      <pre class="font-mono text-code-sm text-on-surface p-5 md:p-6 overflow-x-auto leading-relaxed"><span class="text-on-surface-variant"># pick an agent — one YAML line</span>
-<span class="text-secondary">agent</span>:
-  <span class="text-secondary">kind</span>: <span class="text-primary">claude</span>   <span class="text-on-surface-variant"># codex | claude | gemini | agy | kiro | opencode | pi | prime-agent</span>
+      <pre class="term-pre" tabindex="0"><span class="muted"># pick an agent — one YAML line</span>
+<span class="ok">agent</span>:
+  <span class="ok">kind</span>: <span class="accent">claude</span>   <span class="muted"># codex | claude | gemini | agy | kiro | opencode | pi | prime-agent</span>
 
-<span class="text-on-surface-variant"># or mix per ticket via card front-matter</span></pre>
+<span class="muted"># or mix per ticket via card front-matter</span></pre>
     </div>
   </div>
 </section>
@@ -568,33 +438,33 @@
 <!-- =========================================================
   Who is this for
 ========================================================== -->
-<section class="border-b border-outline bg-surface-container-low">
-  <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-16 md:py-20">
-    <div class="border-l-2 border-secondary pl-6 mb-10">
-      <h2 class="font-mono text-headline-lg text-on-surface flex items-center gap-3">
-        <span class="text-secondary">&gt;</span> <span data-i18n="who.title">Who this is for</span>
+<section class="section section--alt">
+  <div class="container section__body">
+    <div class="section-head section-head--secondary">
+      <h2 class="section-title">
+        <span class="ok" aria-hidden="true">&gt;</span> <span data-i18n="who.title">Who this is for</span>
       </h2>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="terminal-card rounded p-6">
-        <div class="font-mono text-[11px] text-secondary mb-3">SOLO</div>
-        <h3 data-i18n="who.c1.h" class="font-mono text-headline-md text-on-surface mb-2">Solo devs</h3>
-        <p data-i18n="who.c1.b" class="font-sans text-body-md text-on-background">
+    <div class="card-grid card-grid--fit">
+      <div class="terminal-card card">
+        <div class="card__label card__label--secondary">SOLO</div>
+        <h3 data-i18n="who.c1.h" class="card__title">Solo devs</h3>
+        <p data-i18n="who.c1.b" class="card__body">
           Running unattended overnight refactors across dozens of tickets while you sleep. macOS keep-awake stops the lock screen from killing your pipeline.
         </p>
       </div>
-      <div class="terminal-card rounded p-6">
-        <div class="font-mono text-[11px] text-secondary mb-3">TEAM</div>
-        <h3 data-i18n="who.c2.h" class="font-mono text-headline-md text-on-surface mb-2">Teams</h3>
-        <p data-i18n="who.c2.b" class="font-sans text-body-md text-on-background">
+      <div class="terminal-card card">
+        <div class="card__label card__label--secondary">TEAM</div>
+        <h3 data-i18n="who.c2.h" class="card__title">Teams</h3>
+        <p data-i18n="who.c2.b" class="card__body">
           Parallelizing bug fixes, doc updates, or migration tickets across multiple coding agents simultaneously — without juggling multiple chat windows.
         </p>
       </div>
-      <div class="terminal-card rounded p-6">
-        <div class="font-mono text-[11px] text-secondary mb-3">RESEARCH</div>
-        <h3 data-i18n="who.c3.h" class="font-mono text-headline-md text-on-surface mb-2">Researchers & reviewers</h3>
-        <p data-i18n="who.c3.b" class="font-sans text-body-md text-on-background">
+      <div class="terminal-card card">
+        <div class="card__label card__label--secondary">RESEARCH</div>
+        <h3 data-i18n="who.c3.h" class="card__title">Researchers &amp; reviewers</h3>
+        <p data-i18n="who.c3.b" class="card__body">
           Comparing how Codex, Claude Code, Gemini, AGY/Antigravity, Kiro, OpenCode, Pi, and Prime Agent tackle the same task side by side — identical prompts, identical workspaces.
         </p>
       </div>
@@ -605,331 +475,75 @@
 <!-- =========================================================
   Final CTA
 ========================================================== -->
-<section class="border-b border-outline">
-  <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-20 md:py-24 text-center">
-    <h2 data-i18n="cta.title" class="font-mono text-[28px] md:text-headline-xl text-on-surface mb-4">
-      Stop juggling AI coding CLIs.
-    </h2>
-    <p data-i18n="cta.sub" class="font-sans text-body-lg text-on-background max-w-2xl mx-auto mb-8">
+<section class="section">
+  <div class="container section__body--cta">
+    <h2 data-i18n="cta.title" class="cta-title">Stop juggling AI coding CLIs.</h2>
+    <p data-i18n="cta.sub" class="cta-sub">
       One terminal. One Kanban. Eight agents working in parallel — visible, isolated, and yours.
     </p>
-    <div class="flex flex-wrap gap-3 justify-center">
-      <a href="#quickstart" data-i18n="cta.b1"
-         class="inline-flex items-center gap-2 bg-primary text-on-primary font-mono text-[14px] font-semibold px-6 py-3 rounded hover:bg-primary-dim">
-        Get started <span>→</span>
+    <div class="btn-row btn-row--center">
+      <a href="#quickstart" class="btn btn--primary">
+        <span data-i18n="cta.b1">Get started</span> <span aria-hidden="true">→</span>
       </a>
-      <a href="https://github.com/cskwork/oh-my-symphony#readme" data-i18n="cta.b2"
-         class="inline-flex items-center gap-2 border border-outline text-on-surface font-mono text-[14px] font-semibold px-6 py-3 rounded hover:border-secondary hover:text-secondary">
-        Read the docs
-      </a>
+      <a href="https://github.com/cskwork/oh-my-symphony#readme" data-i18n="cta.b2" class="btn btn--outline btn--hover-secondary">Read the docs</a>
     </div>
 
-    <div class="flex flex-wrap items-center justify-center gap-4 mt-10 font-mono text-[12px] text-on-surface-variant">
-      <span data-i18n="cta.meta1">Forked from <a class="text-secondary hover:underline" href="https://github.com/openai/symphony">openai/symphony</a></span>
+    <div class="meta-row">
+      <span data-i18n="cta.meta1">Forked from <a class="text-link" href="https://github.com/openai/symphony">openai/symphony</a></span>
       <span aria-hidden="true">·</span>
       <span>Apache 2.0</span>
       <span aria-hidden="true">·</span>
       <span>Python 3.12+</span>
       <span aria-hidden="true">·</span>
-      <span data-i18n="cta.meta2">Built on <a class="text-secondary hover:underline" href="https://textual.textualize.io">Textual</a></span>
+      <span data-i18n="cta.meta2">Built on <a class="text-link" href="https://textual.textualize.io">Textual</a></span>
     </div>
   </div>
 </section>
-
 
 </main>
 
 <!-- =========================================================
   Footer
 ========================================================== -->
-<footer class="bg-surface-container-low">
-  <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
-    <div class="md:col-span-2">
-      <div class="flex items-center gap-3 font-mono text-on-surface mb-3">
-        <span class="text-primary text-[18px] leading-none">▲</span>
-        <span class="text-[15px] font-semibold tracking-tight">oh-my-symphony</span>
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <div class="brand footer-brand">
+        <span class="brand__mark" aria-hidden="true">▲</span>
+        <span class="brand__name">oh-my-symphony</span>
       </div>
-      <p data-i18n="foot.desc" class="font-sans text-body-md text-on-surface-variant max-w-md">
+      <p data-i18n="foot.desc" class="footer-desc">
         A multi-agent fork of OpenAI's Symphony reference implementation.
         Stop juggling AI coding CLIs — run them in parallel under one Kanban board.
       </p>
     </div>
 
     <div>
-      <h4 data-i18n="foot.project" class="font-mono text-[12px] text-on-surface-variant uppercase tracking-wider mb-3">Project</h4>
-      <ul class="space-y-2 font-mono text-[13px]">
-        <li><a class="text-on-surface hover:text-primary" href="https://github.com/cskwork/oh-my-symphony#readme">README</a></li>
-        <li><a class="text-on-surface hover:text-primary" href="https://github.com/cskwork/oh-my-symphony/blob/main/CHANGELOG.md">Changelog</a></li>
-        <li><a class="text-on-surface hover:text-primary" href="https://github.com/cskwork/oh-my-symphony/blob/main/LICENSE">License</a></li>
+      <h2 data-i18n="foot.project" class="footer-heading">Project</h2>
+      <ul class="footer-links">
+        <li><a href="https://github.com/cskwork/oh-my-symphony#readme">README</a></li>
+        <li><a href="https://github.com/cskwork/oh-my-symphony/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/cskwork/oh-my-symphony/blob/main/LICENSE">License</a></li>
       </ul>
     </div>
 
     <div>
-      <h4 data-i18n="foot.community" class="font-mono text-[12px] text-on-surface-variant uppercase tracking-wider mb-3">Community</h4>
-      <ul class="space-y-2 font-mono text-[13px]">
-        <li><a class="text-on-surface hover:text-primary" href="https://github.com/cskwork/oh-my-symphony">GitHub</a></li>
-        <li><a class="text-on-surface hover:text-primary" href="https://github.com/cskwork/oh-my-symphony/issues">Issues</a></li>
-        <li><a class="text-on-surface hover:text-primary" href="https://github.com/cskwork/oh-my-symphony/discussions">Discussions</a></li>
+      <h2 data-i18n="foot.community" class="footer-heading">Community</h2>
+      <ul class="footer-links">
+        <li><a href="https://github.com/cskwork/oh-my-symphony">GitHub</a></li>
+        <li><a href="https://github.com/cskwork/oh-my-symphony/issues">Issues</a></li>
+        <li><a href="https://github.com/cskwork/oh-my-symphony/discussions">Discussions</a></li>
       </ul>
     </div>
   </div>
 
-  <div class="border-t border-outline">
-    <div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-5 flex flex-wrap items-center justify-between gap-2 font-mono text-[12px] text-on-surface-variant">
-      <span>Apache 2.0 · <a class="hover:text-primary" href="https://github.com/cskwork/oh-my-symphony">cskwork/oh-my-symphony</a></span>
-      <span data-i18n="foot.madewith">Designed with <a class="text-secondary hover:underline" href="https://stitch.withgoogle.com">Stitch</a> · hosted on GitHub Pages</span>
+  <div class="footer-bottom">
+    <div class="container footer-bottom__inner">
+      <span>Apache 2.0 · <a href="https://github.com/cskwork/oh-my-symphony">cskwork/oh-my-symphony</a></span>
+      <span data-i18n="foot.madewith">Designed with <a class="text-link" href="https://stitch.withgoogle.com">Stitch</a> · hosted on GitHub Pages</span>
     </div>
   </div>
 </footer>
-
-<!-- =========================================================
-  i18n — browser-language auto-detect + EN/KO toggle
-  Prose only; commands and YAML stay identical across languages.
-========================================================== -->
-<script id="i18n">
-(function () {
-  const I18N = {
-    en: {
-      "nav.features": `features`,
-      "nav.quickstart": `quickstart`,
-      "nav.agents": `agents`,
-      "nav.demo": `live demo`,
-      "nav.cta": `Get Started →`,
-      "hero.cta3": `Live Web Demo`,
-      "web.title": `Web workspace`,
-      "web.sub": `The same board in your browser. Decide in the Inbox, operate in the Kanban, and keep the TUI for the terminal.`,
-      "web.b1": `Dedicated <code class="font-mono text-primary text-[13px]">#/inbox</code> decision queue with colored inline diff and IME-safe review feedback.`,
-      "web.b2": `<code class="font-mono text-primary text-[13px]">Search… ⌘K</code> Command Palette plus <code class="font-mono text-primary text-[13px]">a</code>/<code class="font-mono text-primary text-[13px]">c</code>/<code class="font-mono text-primary text-[13px]">d</code>/<code class="font-mono text-primary text-[13px]">b</code> single-key triage shortcuts.`,
-      "web.b3": `Full-width mobile bottom bar and <code class="font-mono text-primary text-[13px]">More</code> sheet with 44px+ targets, light and dark themes, and EN/KO parity.`,
-      "web.try": `Try interactive web UI →`,
-      "web.tab1": `Inbox Workspace`,
-      "web.tab2": `Kanban Board`,
-      "hero.h1": `One terminal.<br/>One Kanban board.<br/><span class="text-primary">Eight AI coding agents.</span>`,
-      "hero.sub": `<span class="font-mono text-secondary">Codex</span> · <span class="font-mono text-secondary">Claude&nbsp;Code</span> · <span class="font-mono text-secondary">Gemini</span> · <span class="font-mono text-secondary">AGY</span> · <span class="font-mono text-secondary">Kiro</span> · <span class="font-mono text-secondary">OpenCode</span> · <span class="font-mono text-secondary">Pi</span> · <span class="font-mono text-secondary">Prime&nbsp;Agent</span> — pick per ticket, run in parallel inside isolated <span class="font-mono text-primary">git&nbsp;worktree</span>s, watch live in a Jira-style TUI you never have to leave your terminal for.`,
-      "hero.cta1": `Try it in 60 seconds <span>→</span>`,
-      "hero.cta2": `View on GitHub`,
-      "hero.caption": `<span class="text-primary">›</span> columns are your tracker's states · cards show active agent, turn count, last event, accumulated tokens · ● running, ↻ retry queued, ✓ done.`,
-      "feat.title": `Why Symphony`,
-      "workflow.current": `Default: approve the chat intent once, then Todo → In Progress → Verify → Document → Done runs automatically. Human Review is an exception. Deep: the request reaches Review → Done and unlocks separate Build → QA → Verify → Document tickets. The orchestrator owns the configured merge; release publication is separate.`,
-      "feat.sub": `A file-first orchestrator fork with eight agents, a Jira-style TUI, a built-in web board, and local reliability guardrails.`,
-      "feat.c1.h": `No vendor lock-in`,
-      "feat.c1.b": `Swap Codex ↔ Claude Code ↔ Gemini ↔ AGY ↔ Kiro ↔ OpenCode ↔ Pi ↔ Prime Agent with one YAML line. New agents drop in behind a thin <code class="font-mono text-primary text-[13px]">AgentBackend</code> Protocol.`,
-      "feat.c2.h": `Live progress`,
-      "feat.c2.b": `Turn count, last event, accumulated tokens, and rate-limit headroom for every running card. No more "is it stuck or just thinking?" — and no SaaS dashboard to log into.`,
-      "feat.c3.h": `Parallel by default`,
-      "feat.c3.b": `Every ticket gets its own <code class="font-mono text-primary text-[13px]">git&nbsp;worktree</code> workspace. Agents can't step on each other. Headless mode mirrors progress to a Markdown file you can <code class="font-mono text-secondary text-[13px]">tail&nbsp;-F</code>.`,
-      "feat.c4.h": `No SaaS, no API key to try`,
-      "feat.c4.b": `File-based Markdown Kanban means tickets live in <code class="font-mono text-primary text-[13px]">git</code> next to your code. Linear and Jira are supported external trackers — you don't need either one.`,
-      "feat.c5.h": `Crash-safe local state`,
-      "feat.c5.b": `SQLite run leases block duplicate dispatch after restart, and issue flags keep retry, pause, and budget-exhausted state visible across process exit.`,
-      "feat.c6.h": `Operator-grade tooling`,
-      "feat.c6.b": `<code class="font-mono text-primary text-[13px]">symphony&nbsp;doctor</code> catches common first-run failures. <code class="font-mono text-primary text-[13px]">symphony&nbsp;service</code> runs one managed background service per workflow. <code class="font-mono text-primary text-[13px]">/api/v1/health</code> reports runtime health.`,
-      "qs.title": `Try it in 60 seconds`,
-      "qs.sub": `Start with the file-board workflow, run doctor, then open the TUI or the web board. The README includes a no-agent mock backend walkthrough.`,
-      "qs.s1.h": `Install`,
-      "qs.s1.b": `Install the <code class="font-mono text-primary text-[13px]">symphony</code> CLI with <code class="font-mono text-primary text-[13px]">uv tool install</code> (Python 3.12+), then run <code class="font-mono text-primary text-[13px]">symphony project create</code> to get a <code class="font-mono text-primary text-[13px]">WORKFLOW.md</code>, <code class="font-mono text-primary text-[13px]">AGENTS.md</code>, and a file board.`,
-      "qs.s2.h": `Launch the TUI`,
-      "qs.s2.b": `Point Symphony at any <code class="font-mono text-primary text-[13px]">WORKFLOW.md</code>. Columns become Kanban lanes, cards become tickets.`,
-      "qs.s3.h": `Watch agents pick up tickets`,
-      "qs.s3.b": `Add a ticket; the configured agent claims it, runs in its own git worktree, and streams turn counts + tokens live.`,
-      "am.title": `Agent matrix`,
-      "am.sub": `Each backend is a thin adapter over the agent's official CLI. Set <code class="font-mono text-primary text-[13px]">agent.kind</code> in your <code class="font-mono text-primary text-[13px]">WORKFLOW.md</code> — or mix backends per ticket.`,
-      "am.th.agent": `Agent`,
-      "am.th.cli": `CLI invocation`,
-      "am.th.transport": `Transport`,
-      "am.th.resume": `Resume`,
-      "am.th.bestfor": `Best for`,
-      "am.r1.transport": `JSON-RPC stdio · multi-turn`,
-      "am.r1.resume": `native`,
-      "am.r1.bestfor": `Original Symphony agent · long codebase sessions`,
-      "am.r2.transport": `NDJSON events · per-turn subprocess`,
-      "am.r2.bestfor": `Complex multi-file refactors · long planning`,
-      "am.r3.transport": `one-shot per turn · stdin → stdout`,
-      "am.r3.resume": `stateless`,
-      "am.r3.bestfor": `Quick edits · large-context one-shots`,
-      "am.r4.transport": `one-shot per turn · stdin → stdout`,
-      "am.r4.bestfor": `Forward path for Google Antigravity CLI runs`,
-      "am.r5.transport": `plain stdout · headless chat`,
-      "am.r5.bestfor": `Kiro headless workflows with API key or CLI login`,
-      "am.r6.transport": `JSON events · per-turn subprocess`,
-      "am.r6.bestfor": `Provider-flexible automation through OpenCode's CLI`,
-      "am.r7.transport": `JSONL events · per-turn subprocess`,
-      "am.r7.bestfor": `Multi-backend (Anthropic / OpenAI / Gemini / Bedrock under one CLI)`,
-      "who.title": `Who this is for`,
-      "who.c1.h": `Solo devs`,
-      "who.c1.b": `Running unattended overnight refactors across dozens of tickets while you sleep. macOS keep-awake stops the lock screen from killing your pipeline.`,
-      "who.c2.h": `Teams`,
-      "who.c2.b": `Parallelizing bug fixes, doc updates, or migration tickets across multiple coding agents simultaneously — without juggling multiple chat windows.`,
-      "who.c3.h": `Researchers & reviewers`,
-      "who.c3.b": `Comparing how Codex, Claude Code, Gemini, AGY/Antigravity, Kiro, OpenCode, Pi, and Prime Agent tackle the same task side by side — identical prompts, identical workspaces.`,
-      "cta.title": `Stop juggling AI coding CLIs.`,
-      "cta.sub": `One terminal. One Kanban. Eight agents working in parallel — visible, isolated, and yours.`,
-      "cta.b1": `Get started <span>→</span>`,
-      "cta.b2": `Read the docs`,
-      "cta.meta1": `Forked from <a class="text-secondary hover:underline" href="https://github.com/openai/symphony">openai/symphony</a>`,
-      "cta.meta2": `Built on <a class="text-secondary hover:underline" href="https://textual.textualize.io">Textual</a>`,
-      "foot.desc": `A multi-agent fork of OpenAI's Symphony reference implementation. Stop juggling AI coding CLIs — run them in parallel under one Kanban board.`,
-      "foot.project": `Project`,
-      "foot.community": `Community`,
-      "foot.madewith": `Designed with <a class="text-secondary hover:underline" href="https://stitch.withgoogle.com">Stitch</a> · hosted on GitHub Pages`
-    },
-    ko: {
-      "nav.features": `기능`,
-      "nav.quickstart": `빠른 시작`,
-      "nav.agents": `에이전트`,
-      "nav.demo": `라이브 데모`,
-      "nav.cta": `시작하기 →`,
-      "hero.cta3": `라이브 웹 데모`,
-      "web.title": `웹 워크스페이스`,
-      "web.sub": `같은 보드를 브라우저에서 연다. Inbox에서 결정하고, 칸반에서 운영하고, 터미널에서는 TUI를 그대로 쓴다.`,
-      "web.b1": `전용 <code class="font-mono text-primary text-[13px]">#/inbox</code> 결정 큐에서 색상 인라인 diff를 보고, 한글 입력(IME)에 안전한 리뷰 피드백을 남긴다.`,
-      "web.b2": `<code class="font-mono text-primary text-[13px]">Search… ⌘K</code> 커맨드 팔레트와 <code class="font-mono text-primary text-[13px]">a</code>/<code class="font-mono text-primary text-[13px]">c</code>/<code class="font-mono text-primary text-[13px]">d</code>/<code class="font-mono text-primary text-[13px]">b</code> 단일 키 트리아지 단축키.`,
-      "web.b3": `전체 폭 모바일 하단 바와 <code class="font-mono text-primary text-[13px]">More</code> 시트(44px 이상 터치 영역), 라이트·다크 테마, EN/KO 동등 지원.`,
-      "web.try": `인터랙티브 웹 UI 체험하기 →`,
-      "web.tab1": `Inbox 워크스페이스`,
-      "web.tab2": `칸반 보드`,
-      "hero.h1": `터미널 하나.<br/>칸반 보드 하나.<br/><span class="text-primary">AI 코딩 에이전트 여덟.</span>`,
-      "workflow.current": `기본 흐름은 채팅 의도 승인 후 Todo → In Progress → Verify → Document → Done으로 자동 진행됩니다. Human Review는 예외 상태입니다. Deep은 요청 티켓의 Review → Done 이후 별도 Build → QA → Verify → Document 티켓을 실행합니다. 설정된 병합은 오케스트레이터가 수행하며 릴리스 공개는 별도입니다.`,
-      "hero.sub": `<span class="font-mono text-secondary">Codex</span> · <span class="font-mono text-secondary">Claude&nbsp;Code</span> · <span class="font-mono text-secondary">Gemini</span> · <span class="font-mono text-secondary">AGY</span> · <span class="font-mono text-secondary">Kiro</span> · <span class="font-mono text-secondary">OpenCode</span> · <span class="font-mono text-secondary">Pi</span> · <span class="font-mono text-secondary">Prime&nbsp;Agent</span> — 티켓마다 골라, 격리된 <span class="font-mono text-primary">git&nbsp;worktree</span> 안에서 병렬로 실행하고, 터미널을 벗어날 필요 없는 Jira 스타일 TUI에서 실시간으로 지켜본다.`,
-      "hero.cta1": `60초 만에 체험하기 <span>→</span>`,
-      "hero.cta2": `GitHub에서 보기`,
-      "hero.caption": `<span class="text-primary">›</span> 컬럼은 트래커의 상태 · 카드는 실행 중 에이전트·턴 수·마지막 이벤트·누적 토큰을 표시 · ● 실행 중, ↻ 재시도 대기, ✓ 완료.`,
-      "feat.title": `Symphony를 쓰는 이유`,
-      "feat.sub": `파일 우선 오케스트레이터 포크 — 여덟 가지 에이전트, Jira 스타일 TUI, 내장 웹 보드, 로컬 신뢰성 guardrail을 더했다.`,
-      "feat.c1.h": `벤더 종속 없음`,
-      "feat.c1.b": `YAML 한 줄로 Codex ↔ Claude Code ↔ Gemini ↔ AGY ↔ Kiro ↔ OpenCode ↔ Pi ↔ Prime Agent 교체. 새 에이전트는 얇은 <code class="font-mono text-primary text-[13px]">AgentBackend</code> Protocol 뒤에 끼워 넣으면 된다.`,
-      "feat.c2.h": `실시간 진행 상황`,
-      "feat.c2.b": `실행 중인 모든 카드의 턴 수, 마지막 이벤트, 누적 토큰, 레이트 리밋 여유분 표시. "멈춘 건가, 생각 중인가?"는 이제 끝 — 로그인할 SaaS 대시보드도 없다.`,
-      "feat.c3.h": `기본이 병렬`,
-      "feat.c3.b": `티켓마다 전용 <code class="font-mono text-primary text-[13px]">git&nbsp;worktree</code> 워크스페이스를 갖는다. 에이전트끼리 서로 간섭하지 않는다. 헤드리스 모드는 진행 상황을 <code class="font-mono text-secondary text-[13px]">tail&nbsp;-F</code>로 따라갈 수 있는 Markdown 파일로 미러링한다.`,
-      "feat.c4.h": `체험에 SaaS·API 키 불필요`,
-      "feat.c4.b": `파일 기반 Markdown 칸반이라 티켓이 코드 옆 <code class="font-mono text-primary text-[13px]">git</code> 안에 함께 산다. Linear와 Jira는 외부 트래커로 지원하지만 — 둘 다 꼭 필요하진 않다.`,
-      "feat.c5.h": `Crash-safe 로컬 상태`,
-      "feat.c5.b": `SQLite run lease가 재시작 뒤 중복 디스패치를 막고, issue flag가 retry, pause, budget-exhausted 상태를 프로세스 종료 뒤에도 보존한다.`,
-      "feat.c6.h": `운영자급 도구`,
-      "feat.c6.b": `<code class="font-mono text-primary text-[13px]">symphony&nbsp;doctor</code>는 첫 실행 실패를 잡는다. <code class="font-mono text-primary text-[13px]">symphony&nbsp;service</code>는 워크플로별 관리형 백그라운드 서비스를 실행한다. <code class="font-mono text-primary text-[13px]">/api/v1/health</code>가 런타임 상태를 보고한다.`,
-      "qs.title": `60초 만에 체험하기`,
-      "qs.sub": `파일 보드 워크플로로 시작해 doctor를 돌린 뒤 TUI나 웹 보드를 연다. AI CLI 없는 mock backend 워크스루는 README에 있다.`,
-      "qs.s1.h": `설치`,
-      "qs.s1.b": `<code class="font-mono text-primary text-[13px]">uv tool install</code>로 <code class="font-mono text-primary text-[13px]">symphony</code> CLI를 설치한다(Python 3.12+). 그다음 <code class="font-mono text-primary text-[13px]">symphony project create</code>를 실행하면 <code class="font-mono text-primary text-[13px]">WORKFLOW.md</code>, <code class="font-mono text-primary text-[13px]">AGENTS.md</code>, 파일 보드가 생긴다.`,
-      "qs.s2.h": `TUI 실행`,
-      "qs.s2.b": `Symphony를 아무 <code class="font-mono text-primary text-[13px]">WORKFLOW.md</code>에 연결한다. 컬럼은 칸반 레인이 되고, 카드는 티켓이 된다.`,
-      "qs.s3.h": `에이전트가 티켓을 집어가는 걸 지켜보기`,
-      "qs.s3.b": `티켓을 추가하면 설정된 에이전트가 가져가 전용 git worktree에서 실행하며 턴 수와 토큰을 실시간으로 스트리밍한다.`,
-      "am.title": `에이전트 매트릭스`,
-      "am.sub": `각 백엔드는 에이전트 공식 CLI 위의 얇은 어댑터다. <code class="font-mono text-primary text-[13px]">WORKFLOW.md</code>에서 <code class="font-mono text-primary text-[13px]">agent.kind</code>를 설정하거나 — 티켓마다 백엔드를 섞어 쓴다.`,
-      "am.th.agent": `에이전트`,
-      "am.th.cli": `CLI 호출`,
-      "am.th.transport": `전송 방식`,
-      "am.th.resume": `세션 재개`,
-      "am.th.bestfor": `추천 용도`,
-      "am.r1.transport": `JSON-RPC stdio · 멀티턴`,
-      "am.r1.resume": `네이티브`,
-      "am.r1.bestfor": `원조 Symphony 에이전트 · 긴 코드베이스 세션`,
-      "am.r2.transport": `NDJSON 이벤트 · 턴별 서브프로세스`,
-      "am.r2.bestfor": `복잡한 다중 파일 리팩터링 · 긴 계획 수립`,
-      "am.r3.transport": `턴당 원샷 · stdin → stdout`,
-      "am.r3.resume": `무상태`,
-      "am.r3.bestfor": `빠른 수정 · 대용량 컨텍스트 원샷`,
-      "am.r4.transport": `턴당 원샷 · stdin → stdout`,
-      "am.r4.bestfor": `Google Antigravity CLI 실행의 forward path`,
-      "am.r5.transport": `plain stdout · headless chat`,
-      "am.r5.bestfor": `API key 또는 CLI login을 쓰는 Kiro headless 워크플로`,
-      "am.r6.transport": `JSON 이벤트 · 턴별 서브프로세스`,
-      "am.r6.bestfor": `OpenCode CLI 기반 provider-flexible 자동화`,
-      "am.r7.transport": `JSONL 이벤트 · 턴별 서브프로세스`,
-      "am.r7.bestfor": `멀티 백엔드 (CLI 하나로 Anthropic / OpenAI / Gemini / Bedrock)`,
-      "who.title": `이런 분께`,
-      "who.c1.h": `1인 개발자`,
-      "who.c1.b": `잠든 사이 수십 개 티켓에 걸쳐 무인 야간 리팩터링을 돌린다. macOS 절전 방지가 잠금 화면이 파이프라인을 끊지 못하게 막는다.`,
-      "who.c2.h": `팀`,
-      "who.c2.b": `버그 수정, 문서 갱신, 마이그레이션 티켓을 여러 코딩 에이전트에 걸쳐 동시에 병렬화한다 — 여러 채팅 창을 저글링하지 않고.`,
-      "who.c3.h": `연구자 & 리뷰어`,
-      "who.c3.b": `Codex, Claude Code, Gemini, AGY/Antigravity, Kiro, OpenCode, Pi와 Prime Agent가 같은 작업을 어떻게 푸는지 나란히 비교한다 — 동일한 프롬프트, 동일한 워크스페이스.`,
-      "cta.title": `AI 코딩 CLI 저글링은 그만.`,
-      "cta.sub": `터미널 하나. 칸반 하나. 병렬로 일하는 에이전트 여덟 — 보이고, 격리되고, 당신의 것.`,
-      "cta.b1": `시작하기 <span>→</span>`,
-      "cta.b2": `문서 읽기`,
-      "cta.meta1": `<a class="text-secondary hover:underline" href="https://github.com/openai/symphony">openai/symphony</a>에서 포크`,
-      "cta.meta2": `<a class="text-secondary hover:underline" href="https://textual.textualize.io">Textual</a> 기반`,
-      "foot.desc": `OpenAI Symphony 레퍼런스 구현의 멀티에이전트 포크. AI 코딩 CLI 저글링은 그만 — 칸반 보드 하나 아래에서 병렬로 실행한다.`,
-      "foot.project": `프로젝트`,
-      "foot.community": `커뮤니티`,
-      "foot.madewith": `<a class="text-secondary hover:underline" href="https://stitch.withgoogle.com">Stitch</a>로 디자인 · GitHub Pages 호스팅`
-    }
-  };
-
-  const STORAGE_KEY = "oms-lang";
-  const SUPPORTED = ["en", "ko"];
-
-  function detect() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && SUPPORTED.indexOf(saved) !== -1) return saved;
-    } catch (e) {}
-    const nav = (navigator.language || navigator.userLanguage || "en").toLowerCase();
-    return nav.indexOf("ko") === 0 ? "ko" : "en";
-  }
-
-  function apply(lang) {
-    if (SUPPORTED.indexOf(lang) === -1) lang = "en";
-    const dict = I18N[lang];
-    document.documentElement.lang = lang;
-    const nodes = document.querySelectorAll("[data-i18n]");
-    for (let i = 0; i < nodes.length; i++) {
-      const key = nodes[i].getAttribute("data-i18n");
-      if (dict[key] != null) nodes[i].innerHTML = dict[key];
-    }
-    const btn = document.getElementById("lang-toggle");
-    if (btn) {
-      // The button advertises the language you switch TO.
-      btn.textContent = lang === "ko" ? "EN" : "한국어";
-      btn.setAttribute("aria-label", lang === "ko" ? "Switch to English" : "한국어로 전환");
-    }
-    try { localStorage.setItem(STORAGE_KEY, lang); } catch (e) {}
-  }
-
-  let current = detect();
-  apply(current);
-
-  const btn = document.getElementById("lang-toggle");
-  if (btn) {
-    btn.addEventListener("click", function () {
-      current = current === "ko" ? "en" : "ko";
-      apply(current);
-    });
-  }
-})();
-</script>
-
-<script id="web-ui-tabs">
-(function () {
-  const tabs = document.querySelectorAll(".web-tab");
-  const shot = document.getElementById("web-ui-shot");
-  const path = document.getElementById("web-ui-path");
-  const panel = document.getElementById("web-ui-panel");
-  if (!tabs.length || !shot) return;
-  const ON = ["border-primary", "text-primary"];
-  const OFF = ["border-outline", "text-on-surface-variant"];
-
-  function select(tab) {
-    for (let i = 0; i < tabs.length; i++) {
-      const active = tabs[i] === tab;
-      tabs[i].setAttribute("aria-selected", active ? "true" : "false");
-      tabs[i].classList.remove.apply(tabs[i].classList, active ? OFF : ON);
-      tabs[i].classList.add.apply(tabs[i].classList, active ? ON : OFF);
-    }
-    shot.src = tab.getAttribute("data-shot");
-    shot.alt = tab.getAttribute("data-alt");
-    if (path) path.textContent = tab.getAttribute("data-path");
-    if (panel) panel.setAttribute("aria-labelledby", tab.id);
-  }
-
-  for (let i = 0; i < tabs.length; i++) {
-    tabs[i].addEventListener("click", function () { select(tabs[i]); });
-  }
-})();
-</script>
 
 </body>
 </html>
