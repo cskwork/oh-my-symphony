@@ -15,6 +15,7 @@ import pytest
 
 from symphony._shell import resolve_bash
 from tests._win_skips import requires_posix_filenames
+from symphony.utils import auto_merge
 from symphony.utils.auto_merge import (
     AutoMergeResult,
     _build_script,
@@ -1009,3 +1010,55 @@ def test_auto_merge_staged_overlap_is_rejected_without_mutation(tmp_path: Path) 
     assert result.ok is False
     assert result.status == "dirty_overlap"
     assert _capture_repo_state(repo, (repo / "README.md",)) == before
+
+
+def test_a_linked_worktree_shares_the_merge_lock(tmp_path: Path) -> None:
+    repo = _make_repo(tmp_path)
+    linked = tmp_path / "linked"
+    _git(repo, "worktree", "add", "-q", "--detach", str(linked))
+    before = set(auto_merge._repo_locks)
+    for folder in (repo, linked):
+        asyncio.run(
+            auto_merge_on_done_best_effort(
+                workflow_dir=folder,
+                branch="symphony/none",
+                identifier="NONE",
+                title="none",
+                target_branch="main",
+                exclude_paths=(),
+                push_target=False,
+            )
+        )
+    assert len(set(auto_merge._repo_locks) - before) == 1
+
+
+def test_concurrent_merges_into_one_repo_all_succeed(tmp_path: Path) -> None:
+    """A half-written merge must not look like local edits to the next one."""
+    repo = _make_repo(tmp_path)
+    idents = [f"RACE-{n}" for n in range(4)]
+    for ident in idents:
+        _git(repo, "checkout", "-q", "-b", f"symphony/{ident}", "main")
+        (repo / f"{ident}.txt").write_text(f"{ident}\n")
+        _git(repo, "add", f"{ident}.txt")
+        _git(repo, "commit", "-q", "-m", ident)
+        _git(repo, "checkout", "-q", "main")
+
+    async def merge_all() -> list[AutoMergeResult]:
+        return await asyncio.gather(
+            *(
+                auto_merge_on_done_best_effort(
+                    workflow_dir=repo,
+                    branch=f"symphony/{ident}",
+                    identifier=ident,
+                    title=ident,
+                    target_branch="main",
+                    exclude_paths=(),
+                    push_target=False,
+                )
+                for ident in idents
+            )
+        )
+
+    results = asyncio.run(merge_all())
+    assert [result.status for result in results] == ["merged"] * len(idents)
+    assert all((repo / f"{ident}.txt").is_file() for ident in idents)

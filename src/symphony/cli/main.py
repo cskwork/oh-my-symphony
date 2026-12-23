@@ -3,6 +3,7 @@
 Subcommands:
     symphony [WORKFLOW]            run orchestrator (optionally with HTTP API via --port)
     symphony tui [WORKFLOW]        run orchestrator + Jira-style CLI Kanban TUI
+    symphony demo                  try the loop with a scripted agent, no agent CLI
     symphony board ...             file-tracker board helper
     symphony factory ...           initialize, sync, and start a beginner factory
     symphony doctor [WORKFLOW]     preflight checks for WORKFLOW.md
@@ -42,6 +43,7 @@ from ..workflow import WorkflowState, resolve_workflow_path
 # First-token subcommands routed by `main` before argparse sees argv.
 # Order is the order shown in `symphony --help`.
 SUBCOMMANDS: tuple[tuple[str, str], ...] = (
+    ("demo", "try Symphony on a sample project with a scripted agent"),
     ("tui", "open the Kanban TUI (same as --tui)"),
     ("doctor", "preflight a WORKFLOW.md before launching"),
     ("eject", "copy default prompts and hooks into a project for editing"),
@@ -462,6 +464,10 @@ def main(argv: list[str] | None = None) -> int:
         from . import board
 
         return board.main(raw_argv[1:])
+    if raw_argv and raw_argv[0] == "demo":
+        from . import demo
+
+        return demo.main(raw_argv[1:])
     if raw_argv and raw_argv[0] == "factory":
         from . import factory
 

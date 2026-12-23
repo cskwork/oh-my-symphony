@@ -22,6 +22,8 @@ _LOG_FORMAT = f"%H{_SEP}%h{_SEP}%an{_SEP}%aI{_SEP}%D{_SEP}%s"
 
 MAX_LOG_LIMIT = 200
 DEFAULT_LOG_LIMIT = 50
+# How many recent merges `change_base` looks through for a branch's own merge.
+MERGE_SEARCH_LIMIT = 500
 COMPARE_COMMIT_CAP = 100
 MAX_PATCH_CHARS = 200_000
 
@@ -489,7 +491,7 @@ def list_task_branches(workflow_dir: Path, target: str | None) -> list[dict[str,
     return branches
 
 
-def _numstat(workflow_dir: Path, branch: str, target: str) -> dict[str, object]:
+def diff_stat(workflow_dir: Path, branch: str, target: str) -> dict[str, object]:
     # Three-dot: the diff a merge of `branch` would actually apply.
     proc = _run_git(workflow_dir, "diff", "--numstat", f"{target}...{branch}")
     files: list[dict[str, object]] = []
@@ -520,6 +522,29 @@ def _numstat(workflow_dir: Path, branch: str, target: str) -> dict[str, object]:
             "deletions": deletions,
         },
     }
+
+
+def change_base(workflow_dir: Path, branch: str, target: str) -> str:
+    """Ref to diff *branch* against, before and after it is merged.
+
+    Before the merge that is *target*. Afterwards *target* contains the branch
+    and the diff would be empty, so use the target commit the merge was made on
+    (the first parent of the merge commit).
+    """
+    if not is_merged(workflow_dir, branch, target):
+        return target
+    tip = resolve_commit(workflow_dir, branch)
+    merges = _lines(
+        _run_git(
+            workflow_dir, "rev-list", "--merges", "--first-parent", "--parents",
+            "-n", str(MERGE_SEARCH_LIMIT), target,
+        )
+    )
+    for line in merges:
+        _merge, first_parent, *others = line.split()
+        if tip in others:
+            return first_parent
+    return target
 
 
 def _capped_patch(proc: subprocess.CompletedProcess[str] | None) -> dict[str, object]:
@@ -561,5 +586,5 @@ def compare_refs(
         "merged": is_merged(workflow_dir, branch, target),
         "commits": commits[:COMPARE_COMMIT_CAP],
         "commits_truncated": truncated,
-        "stat": _numstat(workflow_dir, branch, target),
+        "stat": diff_stat(workflow_dir, branch, target),
     }

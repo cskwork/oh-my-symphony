@@ -1595,6 +1595,18 @@ async def test_inbox_command_palette_and_mobile_drilldown_e2e(tmp_path: Path) ->
             _ticket(identifier, title, st, prio), encoding="utf-8"
         )
 
+    review = kanban / "INBOX-REV2.md"
+    review.write_text(
+        review.read_text(encoding="utf-8") + "\n## Human Review\n\nIs 30 days right?\n",
+        encoding="utf-8",
+    )
+    traces = tmp_path / ".symphony" / "traces"
+    traces.mkdir(parents=True)
+    (traces / "INBOX-REV2.jsonl").write_text(
+        '{"from": "in progress", "command": "/opt/bin/pytest -q", "exit_code": 0, "passed": true}\n',
+        encoding="utf-8",
+    )
+
     class _InboxStubOrchestrator(_StubOrchestrator):
         def snapshot(self) -> dict[str, Any]:
             base = super().snapshot()
@@ -1720,6 +1732,10 @@ async def test_inbox_command_palette_and_mobile_drilldown_e2e(tmp_path: Path) ->
                 # 5. 'a' approves & ships INBOX-REV2 to Done + Live activity on INBOX-WORK + 'b' opens Board drawer
                 await page.locator('.inbox-row[data-issue-id="INBOX-REV2"]').click()
                 await page.locator(".inbox-canvas-title", has_text="Approve and ship target").wait_for()
+                # The question sits beside the decision, with the check Symphony ran.
+                await page.locator(".inbox-callout-body", has_text="Is 30 days right?").wait_for()
+                assert await page.locator(".inbox-checks code").inner_text() == "pytest -q"
+                assert await page.locator('.inbox-callout [data-inbox-action="approve"]').count() == 1
                 await page.evaluate("() => document.activeElement?.blur()")
                 await page.keyboard.press("a")
                 await page.wait_for_timeout(300)
@@ -1790,3 +1806,72 @@ async def test_inbox_command_palette_and_mobile_drilldown_e2e(tmp_path: Path) ->
                 await browser.close()
     finally:
         await client.close()
+
+
+async def test_inbox_diff_recovers_from_a_failed_request_e2e(
+    web_base_url: str, board_dir: Path
+) -> None:
+    """A failed load says so, and a retry or a click on a file loads the diff."""
+    for args in (
+        ("init", "-q", "-b", "main"),
+        ("config", "user.name", "Test"),
+        ("config", "user.email", "test@localhost"),
+        ("commit", "-q", "--allow-empty", "-m", "base"),
+        ("checkout", "-q", "-b", "symphony/SEED-REVIEW"),
+    ):
+        subprocess.run(["git", *args], cwd=board_dir, check=True)
+    (board_dir / "feature.py").write_text("answer = 42\n", encoding="utf-8")
+    for args in (
+        ("add", "feature.py"),
+        ("commit", "-q", "-m", "feature"),
+        ("checkout", "-q", "main"),
+    ):
+        subprocess.run(["git", *args], cwd=board_dir, check=True)
+
+    failing = True
+
+    async def review(route: Any) -> None:
+        if failing:
+            await route.fulfill(status=500, json={"error": {"message": "boom"}})
+        else:
+            await route.continue_()
+
+    assert async_playwright is not None
+    async with async_playwright() as p:
+        try:
+            browser = await p.chromium.launch()
+        except Exception as exc:
+            pytest.skip(f"Playwright Chromium unavailable: {exc}")
+        page = await browser.new_page(viewport={"width": 1440, "height": 900})
+        try:
+            await page.route("**/issues/SEED-REVIEW/review", review)
+            for recover_by_file in (True, False):
+                failing = True
+                await page.goto(f"{web_base_url}/?again={recover_by_file}#/inbox")
+                await page.locator('.inbox-row[data-issue-id="SEED-REVIEW"]').click()
+                evidence_error = page.locator(".inbox-evidence .inbox-load-error")
+                await evidence_error.wait_for()
+                diff = page.locator('details[data-key="diff"]')
+                await diff.locator("summary").click()
+                await diff.locator(".inbox-load-error", has_text="did not load").wait_for()
+                assert "No branch changes" not in await diff.inner_text()
+
+                # Another failure keeps the keyboard on the button.
+                await diff.get_by_role("button", name="Try again").press("Enter")
+                await page.wait_for_function(
+                    "() => document.activeElement?.closest('.inbox-diff-box .inbox-load-error')"
+                )
+                failing = False
+                if recover_by_file:
+                    await evidence_error.get_by_role("button", name="Try again").press("Enter")
+                    await page.locator(".inbox-file", has_text="feature.py").wait_for()
+                    assert await page.evaluate(
+                        "() => document.activeElement.classList.contains('inbox-evidence')"
+                    )
+                    await page.locator(".inbox-file", has_text="feature.py").click()
+                else:
+                    await diff.get_by_role("button", name="Try again").click()
+                await diff.locator(".inbox-diff", has_text="answer = 42").wait_for()
+                assert await diff.locator(".inbox-load-error").count() == 0
+        finally:
+            await browser.close()

@@ -87,6 +87,19 @@ python -m pip install -e .
 그다음 [에이전트 CLI](docs/reference.md#install-and-agent-clis)를 하나 이상
 `$PATH`에 둡니다: `codex`, `claude`, `gemini`, `agy`, `kiro-cli`, `opencode`, `pi`, `prime-agent`.
 
+## 에이전트 없이 써 보기
+
+```bash
+symphony demo --lang ko       # 출력된 보드 주소 뒤에 ?lang=ko를 붙여 엽니다
+```
+
+임시 폴더에 작은 예제 프로젝트를 만들고 티켓 네 개를 실행합니다. Claude나
+Codex 대신 정해진 스크립트를 따르는 에이전트가 작업하므로, 모델을 호출하지
+않고 계정도 필요하지 않습니다. 나머지는 실제로 동작합니다. 워크트리를 만들고,
+테스트를 실행하고, `verify:` 게이트가 잘못된 첫 시도를 돌려보내고, 브랜치를
+병합합니다. 티켓 하나는 인박스에서 사용자의 결정을 기다립니다. `--path DIR`을
+지정하면 폴더를 유지하고, `--tui`를 지정하면 터미널 보드도 엽니다.
+
 ## 5분 빠른 시작
 
 **`oh-my-symphony` 체크아웃 안에서 티켓을 실행하지 마세요.** doctor와 시작
@@ -168,13 +181,13 @@ symphony service start ./WORKFLOW.md   # 또는 백그라운드 서비스; 보�
 
 **프롬프트나 훅을 고치려면** `symphony eject prompts|hooks|all`을 씁니다. 패키지
 기본값을 프로젝트에 복사하고 `WORKFLOW.md`가 그 파일을 가리키게 합니다(덮어쓰지
-않음). **에이전트 CLI가 없나요?** [mock 백엔드](docs/reference.md#mock-demo-no-agent-cli-required)는
-LLM 없이 턴과 토큰을 보여 주지만 카드는 움직이지 않습니다.
+않음). **에이전트 CLI가 없나요?** [`symphony demo`](#에이전트-없이-써-보기)를 실행하세요.
 
 ## 명령
 
 | 명령 | 하는 일 |
 |------|---------|
+| `symphony demo [--path DIR] [--port N] [--lang en\|ko] [--tui]` | 스크립트 에이전트로 실행하는 예제 프로젝트 (모델 호출 없음) |
 | `symphony project create\|add\|list\|start\|stop\|status\|remove` | 프로젝트 서비스 등록·실행 (`--with-skill`은 운영자 skill 복사) |
 | `symphony hub` | 멀티 프로젝트 허브 (기본 `127.0.0.1:8787`) |
 | `symphony doctor [WORKFLOW] [--run-verify]` | `WORKFLOW.md` 사전 점검 |

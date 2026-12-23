@@ -26,6 +26,7 @@ src/symphony/
 ├── prompt.py            # symphony-prompts loader / variable expansion
 ├── server.py            # aiohttp app, state / health / refresh routes
 ├── service.py           # managed `symphony service` lifecycle
+├── review.py            # evidence for a review: question, checks, changed files (pure)
 ├── skills.py            # SKILL.md discovery + prompt injection
 ├── stats.py             # append-only run stats store + aggregation
 ├── webapi/             # web board REST routes + static SPA serving — see below
@@ -33,13 +34,14 @@ src/symphony/
 │
 ├── backends/            # agent CLI adapters (codex, claude, gemini, opencode, pi, prime_agent) + plain_cli / acp profiles
 ├── cli/                 # `symphony` argparse surface (board, doctor, eject, main, ...)
+├── demo/                # `symphony demo`: scenario.py (pure script), agent.py (ACP stdio), project.py, texts.py
 ├── notifications/       # opt-in Slack dispatcher
 ├── orchestrator/        # state machine + run registry — see below
 ├── templates/project/   # project bootstrap files + defaults.yaml for `defaults: standard`
 ├── trackers/            # board adapters (file, jira, linear)
 ├── tui/                 # Textual Kanban UI — see "TUI package"
 ├── utils/               # archive, auto-merge, keep-awake, wiki-sweep
-├── web/static/           # built-in browser board assets
+├── web/static/           # built-in browser board assets (board-rules.js: pure ticket rules, app.js: UI)
 └── workflow/            # WORKFLOW.md loader + typed config — see below
 ```
 

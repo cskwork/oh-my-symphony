@@ -17,6 +17,7 @@
 #                                board that is not linked here leaves the worker
 #                                writing a private board copy the orchestrator
 #                                never sees.
+#   SYMPHONY_WORKTREE_VENV       Set to 0 to skip creating the worker's Python venv.
 set -euo pipefail
 ISSUE_ID="$(basename "$PWD")"
 HOST_REPO="${SYMPHONY_WORKFLOW_DIR:?SYMPHONY_WORKFLOW_DIR not set}"
@@ -231,6 +232,10 @@ for dir in ${SYMPHONY_BOARD_ROOT_NAME:-kanban}; do
   _symphony_link_dir "$dir" "$HOST_REPO/$dir"
 done
 _symphony_release_worktree_lock
+# Boards whose agents need no project venv can skip the slow install.
+if [ "${SYMPHONY_WORKTREE_VENV:-1}" = "0" ]; then
+  exit 0
+fi
 # Pick the first available Python interpreter that satisfies pyproject first.
 # The package currently requires >=3.12; keep 3.11 only as a last fallback so
 # older clones fail in pip with a clear reason instead of skipping venv setup.

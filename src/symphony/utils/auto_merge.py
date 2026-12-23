@@ -27,11 +27,14 @@ import asyncio
 import os
 import shlex
 import subprocess
+import threading
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
 from .._shell import resolve_bash
 from ..logging import get_logger
+from .git_sandbox import resolve_git_common_dir
 
 log = get_logger()
 
@@ -58,6 +61,13 @@ class AutoMergeResult:
     ok: bool
     status: str
     detail: str = ""
+
+
+# One merge at a time per repository in this process. While a merge is being written, its files
+# look like local edits, so a second merge would report `dirty_overlap` and its
+# ticket would be blocked for no reason. Merges run in worker threads, hence a
+# thread lock; the subprocess timeout bounds how long it can be held.
+_repo_locks: defaultdict[Path, threading.Lock] = defaultdict(threading.Lock)
 
 
 async def auto_merge_on_done_best_effort(
@@ -91,21 +101,24 @@ async def auto_merge_on_done_best_effort(
         push_target=push_target,
     )
 
+    repo_lock = _repo_locks[resolve_git_common_dir(workflow_dir) or workflow_dir.resolve()]
+
     def _do_run() -> subprocess.CompletedProcess[bytes]:
         # The script must travel via stdin, not argv: Git Bash (MSYS) on
         # Windows silently truncates a long *quoted* command-line argument
         # at ~8 KB, so `bash -lc <script>` parses a truncated script and
         # exits 2 with a syntax error. `bash -l -s` reads the same script
         # from stdin with identical semantics on every platform.
-        return subprocess.run(
-            [resolve_bash(), "-l", "-s"],
-            input=script.encode("utf-8"),
-            cwd=str(workflow_dir),
-            capture_output=True,
-            timeout=_AUTO_MERGE_TIMEOUT_S,
-            env=os.environ.copy(),
-            check=False,
-        )
+        with repo_lock:
+            return subprocess.run(
+                [resolve_bash(), "-l", "-s"],
+                input=script.encode("utf-8"),
+                cwd=str(workflow_dir),
+                capture_output=True,
+                timeout=_AUTO_MERGE_TIMEOUT_S,
+                env=os.environ.copy(),
+                check=False,
+            )
 
     log.info(
         "auto_merge_start",
