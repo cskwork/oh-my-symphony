@@ -232,6 +232,12 @@ def run_verify(
     return VerifyResult(process.returncode, timed_out, duration, tail)
 
 
+def verify_trace_path(cfg: ServiceConfig, identifier: str) -> Path:
+    # Remote trackers may supply identifiers containing path separators.
+    filename = identifier.replace("/", "_").replace("\\", "_")
+    return cfg.workflow_path.parent / ".symphony" / "traces" / f"{filename}.jsonl"
+
+
 def append_verify_trace(
     cfg: ServiceConfig,
     identifier: str,
@@ -240,10 +246,8 @@ def append_verify_trace(
     command: str,
     result: VerifyResult,
 ) -> None:
-    directory = cfg.workflow_path.parent / ".symphony" / "traces"
-    directory.mkdir(parents=True, exist_ok=True)
-    # Remote trackers may supply identifiers containing path separators.
-    filename = identifier.replace("/", "_").replace("\\", "_")
+    path = verify_trace_path(cfg, identifier)
+    path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "ts": datetime.now(timezone.utc).isoformat(),
         "issue": identifier,
@@ -255,5 +259,5 @@ def append_verify_trace(
         "duration_ms": result.duration_ms,
         "passed": result.passed,
     }
-    with (directory / f"{filename}.jsonl").open("a", encoding="utf-8") as stream:
+    with path.open("a", encoding="utf-8") as stream:
         stream.write(json.dumps(payload, ensure_ascii=False) + "\n")

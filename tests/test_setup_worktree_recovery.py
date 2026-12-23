@@ -76,6 +76,16 @@ def test_refresh_twice_preserves_shared_boards_and_external_target(tmp_path, mon
             assert _git(host, "ls-files", "-v", "--", f"{name}/TASK-1.md").stdout.startswith("S ")
 
 
+def test_setup_can_skip_the_venv(tmp_path, monkeypatch):
+    _host, _, workspace, _external, _expected = _prepare(tmp_path, monkeypatch, ("kanban",))
+    _setup_env(tmp_path, monkeypatch, workspace)
+    monkeypatch.setenv("SYMPHONY_WORKTREE_VENV", "0")
+    result = _run_setup(workspace)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not (workspace / ".venv").exists()
+    assert (workspace / "kanban").exists()
+
+
 def test_setup_refuses_wrong_second_board_before_first_link_or_git_mutation(tmp_path, monkeypatch):
     host, _, workspace, external, expected = _prepare(tmp_path, monkeypatch, ("kanban", "other"))
     _setup_env(tmp_path, monkeypatch, workspace)

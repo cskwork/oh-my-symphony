@@ -187,3 +187,24 @@ def test_diff_patch_degrades_outside_repo(tmp_path: Path) -> None:
     plain.mkdir()
     assert git_inspect.diff_patch(plain, "a", "b") == {"patch": "", "truncated": False}
     assert git_inspect.commit_patch(plain, "abcd") == {"patch": "", "truncated": False}
+
+
+def test_change_base_keeps_a_merged_branch_readable(tmp_path: Path) -> None:
+    repo = _make_repo(tmp_path)
+    _make_task_branch(repo, "T-1")
+    _make_task_branch(repo, "T-2")
+    assert git_inspect.change_base(repo, "symphony/T-1", "main") == "main"
+
+    _git(repo, "merge", "-q", "--no-ff", "-m", "merge T-1", "symphony/T-1")
+    _git(repo, "merge", "-q", "--no-ff", "-m", "merge T-2", "symphony/T-2")
+    for ident in ("T-1", "T-2"):
+        base = git_inspect.change_base(repo, f"symphony/{ident}", "main")
+        stat = git_inspect.diff_stat(repo, f"symphony/{ident}", base)
+        assert [f["path"] for f in stat["files"]] == [f"{ident}.py"]  # type: ignore[union-attr]
+
+
+def test_change_base_falls_back_when_no_merge_commit_exists(tmp_path: Path) -> None:
+    repo = _make_repo(tmp_path)
+    _make_task_branch(repo, "T-1")
+    _git(repo, "merge", "-q", "--ff-only", "symphony/T-1")
+    assert git_inspect.change_base(repo, "symphony/T-1", "main") == "main"

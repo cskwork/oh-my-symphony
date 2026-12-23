@@ -240,11 +240,37 @@ execution is not dependency-free:
   `pillow`, plus Playwright Chromium (`python -m playwright install chromium`).
 - These runtimes may require a network-enabled first-time setup.
 
+## Demo project: no agent CLI required
+
+`symphony demo` creates a sample project (a small Python notes package), starts
+the web board on a free port, and runs four tickets with a scripted agent. No
+model is called.
+
+| Ticket | What it shows |
+|--------|---------------|
+| `DEMO-1` | Todo to Done, then a merge commit on `main` |
+| `DEMO-2` | The first attempt has a real bug; the `verify:` command fails, the ticket goes back, and the fix passes |
+| `DEMO-3` | Stops in Human Review with a question; you approve or request changes |
+| `DEMO-4` | Waits for `DEMO-1` through `blocked_by` |
+
+Tickets you add yourself travel through the same lanes: the agent saves the
+request as a file and stops in Human Review. It does not write code for them.
+
+- `--path DIR` keeps the demo in a new or empty folder; run it again with the
+  same folder to continue. Without it the demo goes to a temporary folder. The
+  command refuses folders that hold other files and folders inside the Symphony
+  source checkout.
+- `--port N`, `--lang en|ko`, `--tui` do what they say. For the Korean
+  interface, add `?lang=ko` to the board address.
+- `SYMPHONY_DEMO_STEP_SECONDS` (default `2`) sets the pause after each step.
+- Stop with `Ctrl-C`, then delete the folder.
+
 ## Mock demo: no agent CLI required
 
-The bundled mock backend speaks the same JSON-RPC protocol as Codex but does
-no real work; it simulates turns and emits token-usage ticks. Use it to see
-cards move before installing an agent CLI.
+The mock backend tests the pipeline of your own `WORKFLOW.md`; for a first look
+use `symphony demo` above. It speaks the same JSON-RPC protocol as Codex but does
+no real work; it simulates turns and emits token-usage ticks. Its
+cards stay in their lane.
 
 ```bash
 # Keep the source checkout protected; create the demo as a separate project.
@@ -963,6 +989,7 @@ only):
 | GET    | `/api/v1/runs/{run_id}`           | Bounded run metadata and lifecycle timeline  |
 | GET    | `/api/v1/runs/{run_id}/diagnostic`| Download redacted diagnostic JSON            |
 | POST/PATCH/DELETE | `/api/v1/issues[...]`  | Issue CRUD (file tracker)                    |
+| GET    | `/api/v1/issues/{id}/review`      | Handoff question, latest host-run checks, files the branch changes (also after its merge) |
 | PUT    | `/api/v1/workflow/states`         | Column add / delete / rename / reorder       |
 | GET/PUT| `/api/v1/workflow/prompts/<state>`| Read / edit a column's stage prompt          |
 | PUT    | `/api/v1/workflow/branch-policy`  | Update feature base / merge target branches  |

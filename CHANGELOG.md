@@ -10,6 +10,18 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **`symphony demo`:** creates a sample project and runs four tickets with a scripted agent, without an agent CLI, account, or model call. Worktrees, tests, the `verify:` gate, and merges are real. The board carries a "Demo board" note.
+- **Review evidence in the Inbox:** a ticket that waits for you now shows the agent's question beside Approve and Request changes, the last result of every check Symphony ran, and the changed files. A file opens the diff at that file, and merged tickets keep their diff. A failed load says so and can be retried. Served by `GET /api/v1/issues/{id}/review`.
+- **`SYMPHONY_WORKTREE_VENV=0`** skips the per-worktree virtual environment in the bundled setup script.
+
+### Fixed
+- **False "needs you":** finished tickets with a finished dependency, tickets that only wait for a moving dependency or a scheduled retry, and agent-run "Review" lanes no longer count as waiting for a person. "Done" no longer includes tickets in Human Review.
+- **Stats missed finished tickets:** a ticket the agent moves to Done in its last turn now counts in Tickets done, Done per day, and cycle time.
+- **Concurrent merges:** two tickets finishing together, or an approval during another merge, no longer send the second ticket to Blocked with `dirty_overlap`.
+- **Upgrades:** the page asks for its scripts and styles by content version, so a copy cached from an earlier release is not used with the new page. Coming from 0.30.3 or earlier, reload the board once: those releases let the browser keep the old page itself.
+- Dates follow the interface language, and zero values draw no bar in Stats.
+
 ## [0.30.3] - 2026-11-25 - Fix showToast Node VM Guard
 
 ### Fixed

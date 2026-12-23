@@ -5,11 +5,12 @@ from __future__ import annotations
 import asyncio
 import re
 from functools import partial
-from typing import Any
+from typing import Any, cast
 
 from aiohttp import web
 
 from .. import installed_components, pm_installed
+from ..demo import is_demo_board
 from ..errors import SymphonyError
 from ..issue import Issue, registration_order_key
 from ..logging import get_logger
@@ -21,14 +22,23 @@ from ..orchestrator.scheduler import (
     RequestGroupKey,
     group_by_request,
 )
+from ..review import (
+    handoff_note,
+    latest_checks,
+    order_changed_files,
+    parse_verify_trace,
+)
 from ..skills import normalize_skill_names
 from ..trackers.file import FileBoardTracker, parse_ticket_file
 from ..trackers.validate import validate_ticket_dependencies
+from ..utils import git_inspect
 from ..workflow import (
+    SYMPHONY_BRANCH_PREFIX,
     selectable_agent_kinds,
     ServiceConfig,
 )
 from ..workflow.mutate import WorkflowMutationError
+from ..workflow.verify import verify_trace_path
 from .context import _Ctx
 from .payloads import (
     _columns_payload,
@@ -67,6 +77,40 @@ log = get_logger()
 # ---------------------------------------------------------------------------
 # routes: board + issues
 # ---------------------------------------------------------------------------
+
+
+def _verify_checks(cfg: ServiceConfig, identifier: str) -> list[dict[str, Any]]:
+    try:
+        text = verify_trace_path(cfg, identifier).read_text(
+            encoding="utf-8", errors="replace"
+        )
+    except OSError:
+        return []
+    return latest_checks(parse_verify_trace(text.splitlines()))
+
+
+def _branch_changes(cfg: ServiceConfig, identifier: str) -> dict[str, Any] | None:
+    """Files the ticket branch changes, or None when there is no branch."""
+    repo = cfg.workflow_path.parent
+    branch = f"{SYMPHONY_BRANCH_PREFIX}{identifier}"
+    target = cfg.agent.auto_merge_target_branch or git_inspect.current_branch(repo)
+    if (
+        not target
+        or not git_inspect.ref_exists(repo, branch)
+        or not git_inspect.ref_exists(repo, target)
+    ):
+        return None
+    base = git_inspect.change_base(repo, branch, target)
+    stat = git_inspect.diff_stat(repo, branch, base)
+    files = cast(list[dict[str, Any]], stat["files"])
+    return {
+        "branch": branch,
+        "target": target,
+        "base": base,
+        "merged": base != target,
+        "total": stat["total"],
+        "files": order_changed_files(files, identifier),
+    }
 
 
 def _register_issue_routes(
@@ -167,6 +211,8 @@ def _register_issue_routes(
                     "tracker_kind": cfg.tracker.kind,
                     "read_only": read_only,
                     "default_agent_kind": cfg.agent.kind,
+                    # The scripted `symphony demo` agent, never a real model.
+                    "demo": is_demo_board(cfg),
                     "agent_kinds": sorted(selectable_agent_kinds(cfg.agent.profiles)),
                     # The optional PM Workspace distribution backs the Artifacts page.
                     "pm_available": pm_installed(),
@@ -494,6 +540,28 @@ def _register_issue_routes(
             }
         )
 
+    async def handle_issue_review(request: web.Request) -> web.Response:
+        """The question, host-run checks, and changed files for one ticket."""
+        identifier = _check_identifier(request.match_info["identifier"])
+        cfg = ctx.config()
+        issue = await asyncio.to_thread(
+            ctx.file_tracker().fetch_issue_full_by_id, identifier
+        )
+        if issue is None:
+            return _json_error(404, "issue_not_found", f"unknown issue {identifier}")
+        checks, changes = await asyncio.to_thread(
+            lambda: (_verify_checks(cfg, identifier), _branch_changes(cfg, identifier))
+        )
+        return web.json_response(
+            {
+                "identifier": identifier,
+                "handoff": handoff_note(issue.description),
+                "checks": checks,
+                "changes": changes,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+
     async def handle_issue_artifacts(request: web.Request) -> web.Response:
         identifier = _check_identifier(request.match_info["identifier"])
         store = ctx.artifacts()
@@ -713,6 +781,9 @@ def _register_issue_routes(
     app.router.add_post("/api/v1/issues", _wrap(handle_issue_create))
     app.router.add_get("/api/v1/issues/{identifier}", _wrap(handle_issue_detail))
     app.router.add_patch("/api/v1/issues/{identifier}", _wrap(handle_issue_patch))
+    app.router.add_get(
+        "/api/v1/issues/{identifier}/review", _wrap(handle_issue_review)
+    )
     app.router.add_get(
         "/api/v1/issues/{identifier}/artifacts", _wrap(handle_issue_artifacts)
     )

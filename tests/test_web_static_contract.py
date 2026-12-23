@@ -20,7 +20,7 @@ def _script_bundle() -> str:
     """
     return "\n".join(
         (STATIC_ROOT / name).read_text(encoding="utf-8")
-        for name in ("app.js", "i18n.js")
+        for name in ("app.js", "board-rules.js", "i18n.js")
     )
 
 

@@ -48,6 +48,30 @@ def test_record_and_aggregate_roundtrip(tmp_path: Path) -> None:
     assert len(agg["by_day"]) == 1
 
 
+def test_a_run_that_ends_in_done_counts_once(tmp_path: Path) -> None:
+    """The agent's last move ends the run, so no transition row follows it."""
+    store = StatsStore(tmp_path / "stats.jsonl")
+    end = {"agent": "a", "outcome": "normal", "turns": 1, "seconds": 1.0}
+    store.record_transition(issue="T-1", from_state="", to_state="Doing")
+    store.record_run_end(issue="T-1", state="Done", **end)
+    store.record_run_end(issue="T-1", state="Done", **end)
+    # Waiting for a person is not done; approving it later is.
+    store.record_run_end(issue="T-2", state="Human Review", **end)
+    done = {"done"}
+    assert store.aggregate(days=7, done_states=done)["totals"]["done"] == 1
+    store.record_transition(issue="T-2", from_state="Human Review", to_state="Done")
+    assert store.aggregate(days=7, done_states=done)["totals"]["done"] == 2
+
+
+def test_a_ticket_finished_in_its_first_run_took_as_long_as_the_run(tmp_path: Path) -> None:
+    store = StatsStore(tmp_path / "stats.jsonl")
+    store.record_run_end(
+        issue="T-1", state="Done", agent="a", outcome="normal", turns=1, seconds=90.0
+    )
+    cycle = store.aggregate(days=7, done_states={"done"})["cycle"]
+    assert cycle == {"done_tickets": 1, "avg_seconds": 90.0}
+
+
 def test_aggregate_counts_rewinds_and_gate_decisions(tmp_path: Path) -> None:
     from symphony.stats import board_health_summary
 

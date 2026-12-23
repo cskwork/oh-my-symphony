@@ -89,6 +89,19 @@ package). Without a package, its command prints an install hint and exits 2.
 Then put at least one [agent CLI](docs/reference.md#install-and-agent-clis) on
 `$PATH`: `codex`, `claude`, `gemini`, `agy`, `kiro-cli`, `opencode`, `pi`, `prime-agent`.
 
+## Try it without an agent
+
+```bash
+symphony demo                 # then open the printed board address
+```
+
+This creates a small sample project in a temporary folder and runs four tickets
+through it. A scripted agent stands in for Claude or Codex, so no model is
+called and no account is needed. The rest is real: worktrees, tests, the
+`verify:` gate rejecting a broken first attempt, merge commits, and one ticket
+that waits for your decision in the Inbox. `--path DIR` keeps the folder,
+`--lang ko` writes the tickets in Korean, `--tui` adds the terminal board.
+
 ## 5-minute quickstart
 
 **Do not run tickets inside the `oh-my-symphony` checkout.** Doctor and startup
@@ -170,13 +183,13 @@ appends `## Verify Failure` and rewinds it. Stuck tickets are listed in
 
 **Customize prompts or hooks** with `symphony eject prompts|hooks|all`: it copies
 the package defaults into the project and points `WORKFLOW.md` at them (never
-overwrites). **No agent CLI?** The [mock backend](docs/reference.md#mock-demo-no-agent-cli-required)
-shows turns and tokens without an LLM, but cards do not move.
+overwrites). **No agent CLI?** Run [`symphony demo`](#try-it-without-an-agent).
 
 ## Commands
 
 | Command | What it does |
 |---------|--------------|
+| `symphony demo [--path DIR] [--port N] [--lang en\|ko] [--tui]` | Sample project with a scripted agent; no model calls |
 | `symphony project create\|add\|list\|start\|stop\|status\|remove` | Register and run project services (`--with-skill` copies the operator skill) |
 | `symphony hub` | Multi-project hub (default `127.0.0.1:8787`) |
 | `symphony doctor [WORKFLOW] [--run-verify]` | Preflight checks for `WORKFLOW.md` |

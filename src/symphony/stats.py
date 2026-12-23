@@ -255,6 +255,8 @@ class _Accumulator:
             self._fold_turn(event, day)
         elif etype == "run_end":
             self._fold_run_end(event)
+            if ts is not None:
+                self._fold_finished_run(event, ts, day)
         elif etype == "transition" and ts is not None:
             self._fold_transition(event, ts, day)
         elif etype == "gate":
@@ -295,6 +297,25 @@ class _Accumulator:
         self.by_state[state]["runs"] += 1
         self.by_state[state]["seconds"] += float(event.get("seconds") or 0.0)
         self.by_agent[agent]["runs"] += 1
+
+    def _fold_finished_run(self, event: dict[str, Any], ts: datetime, day: str) -> None:
+        """Count a ticket the agent moved to Done in its last turn.
+
+        That move ends the run, so no `transition` event follows it. Without
+        this, every normally finished ticket was missing from the totals.
+        """
+        issue = str(event.get("issue") or "")
+        state = str(event.get("state") or "")
+        if not issue or state.lower() not in self.done_states:
+            return
+        # A ticket finished in its first recorded run started when the run did.
+        seconds = float(event.get("seconds") or 0.0)
+        self.first_seen.setdefault(issue, ts - timedelta(seconds=seconds))
+        previous = self.entered_state.get(issue, ("", ts))[0]
+        if previous.lower() != state.lower():
+            self._fold_transition(
+                {"issue": issue, "from": previous, "to": state}, ts, day
+            )
 
     def _fold_transition(self, event: dict[str, Any], ts: datetime, day: str) -> None:
         issue = str(event.get("issue") or "")

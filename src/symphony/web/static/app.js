@@ -13,6 +13,19 @@
 
   const t = (key, params) => window.i18n.t(key, params);
 
+  // Ticket rules live in board-rules.js, which loads before this file.
+  const {
+    isDocumentState,
+    isBlockedState,
+    blockedByIds,
+    isHumanReviewColumn,
+    issueNeedsHuman,
+    computeFactoryCounts,
+    inboxShipState,
+    inboxReworkState,
+    inboxClassify,
+  } = window.boardRules;
+
   // Guard Hangul / CJK IME composition Enter so confirming a syllable never
   // triggers submit or blur prematurely (Safari reports keyCode 229 with
   // isComposing already false).
@@ -417,6 +430,7 @@
       const query = params.toString();
       return apiRequest(`/git/log${query ? `?${query}` : ''}`);
     },
+    getIssueReview: (id) => apiRequest(`/issues/${encodeURIComponent(id)}/review`),
     getTaskBranches: () => apiRequest('/git/task-branches'),
     getGitCompare: ({ branch, target } = {}) => {
       const params = new URLSearchParams();
@@ -898,7 +912,7 @@
     if (!isoString) return t('common.openEnded');
     const date = new Date(isoString);
     if (Number.isNaN(date.getTime())) return t('common.unknown');
-    return date.toLocaleString([], {
+    return date.toLocaleString(window.i18n.lang, {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -931,16 +945,6 @@
     const columns = (state.board && state.board.columns) || (state.workflow && state.workflow.columns) || [];
     const found = columns.find((c) => c.name.toLowerCase() === String(lowerName).toLowerCase());
     return found ? found.name : lowerName;
-  }
-
-  function isDocumentState(name) {
-    const state = String(name || '').trim().toLowerCase();
-    // 'learn' is the legacy name of the Document lane (pre-rename boards).
-    return state === 'document' || state === 'learn';
-  }
-
-  function isBlockedState(name) {
-    return String(name || '').trim().toLowerCase() === 'blocked';
   }
 
   // ------------------------------------------------------------------
@@ -1888,34 +1892,6 @@
   // Page: Board
   // ------------------------------------------------------------------
 
-  function issueNeedsHuman(issue, col) {
-    if (!issue) return false;
-    if (issue.attention) return true;
-    if (isBlockedState(issue.state)) return true;
-    if (col && col.name && /human|review|approval/i.test(col.name)) return true;
-    return blockedByIds(issue).length > 0;
-  }
-
-  function computeFactoryCounts(board) {
-    const columns = (board && board.columns) || [];
-    const issues = (board && board.issues) || [];
-    const live = (board && board.live) || {};
-    const colByName = new Map(columns.map((c) => [c.name, c]));
-    let needsYou = 0;
-    let working = 0;
-    let active = 0;
-    let done = 0;
-    for (const issue of issues) {
-      const col = colByName.get(issue.state);
-      const isTerminal = Boolean(col && col.terminal);
-      if (isTerminal) done += 1;
-      else active += 1;
-      if (live[issue.identifier] && !live[issue.identifier].paused) working += 1;
-      if (issueNeedsHuman(issue, col)) needsYou += 1;
-    }
-    return { needsYou, working, active, done };
-  }
-
   function renderFactoryStripHost() {
     const host = document.getElementById('factory-strip-host');
     if (!host) return;
@@ -2519,13 +2495,6 @@
       class: `chip-attention attention-${attention.kind || 'info'}`,
       title: attention.message || attention.label || t('board.attentionRequired'),
     }, attention.label || t('board.attention'));
-  }
-
-  function blockedByIds(issue) {
-    if (!issue || !Array.isArray(issue.blocked_by)) return [];
-    return issue.blocked_by
-      .map((b) => (typeof b === 'string' ? b : (b && b.identifier) || ''))
-      .filter(Boolean);
   }
 
   function parseIdList(value) {
@@ -3309,48 +3278,6 @@
     if (location.hash !== target) history.replaceState(null, '', target);
   }
 
-  // A lane a person signs off in: "Human Review", "Approval", or a terminal
-  // "Review" lane. An active agent-run "Review" lane is not a human gate.
-  function isHumanReviewColumn(col) {
-    if (!col || !col.name) return false;
-    return /human|approval/i.test(col.name) || (Boolean(col.terminal) && /review/i.test(col.name));
-  }
-
-  // "Approve & ship" moves to the board's terminal success lane: a terminal
-  // column named Done/Shipped/Complete, else the first terminal column that is
-  // not a review, blocked, or archive lane.
-  function inboxShipState(columns) {
-    const terminal = columns.filter((c) => c.terminal);
-    const found = terminal.find((c) => /^(done|shipped|complete|completed)$/i.test(c.name))
-      || terminal.find((c) => !/human|review|approval|blocked|archive/i.test(c.name));
-    return found ? found.name : null;
-  }
-
-  // "Request changes" sends the ticket back to the active build lane.
-  function inboxReworkState(columns) {
-    const active = columns.filter((c) => !c.terminal);
-    const found = active.find((c) => /in[\s_-]*progress/i.test(c.name))
-      || active.find((c) => !/^(todo|triage|backlog|intake)$/i.test(c.name))
-      || active[0];
-    return found ? found.name : null;
-  }
-
-  // One classification for the queue group, the glyph, and the callout. The
-  // needs-you test is the Board's own (issueNeedsHuman), so the Inbox count,
-  // the sidebar badge, and #needs-you-toggle always agree.
-  function inboxClassify(issue, col, liveEntry) {
-    const needs = issueNeedsHuman(issue, col);
-    let group = 'done';
-    if (needs) group = 'needs';
-    else if (liveEntry || (col && !col.terminal)) group = 'working';
-    let tone = 'idle';
-    if (isBlockedState(issue.state)) tone = 'blocked';
-    else if (needs) tone = 'attention';
-    else if (liveEntry && !liveEntry.paused) tone = 'working';
-    else if (group === 'done') tone = 'done';
-    return { group, tone, needs };
-  }
-
   function priorityRank(issue) {
     return issue.priority == null ? 99 : Number(issue.priority);
   }
@@ -3725,15 +3652,24 @@
     ];
     const { lead, hasMore } = splitDescriptionLead(detail.description);
     nodes.push(el('div', { class: 'inbox-summary' }, lead ? renderMarkdown(lead) : el('p', null, t('board.noDescription'))));
-    nodes.push(el('div', { class: `inbox-callout${info.needs ? ' is-attention' : ''}` }, [
-      el('strong', null, info.needs ? t('inbox.calloutNeeds') : t('inbox.calloutNext')),
-      el('p', null, inboxNextStep(detail, col, liveEntry)),
+    const reason = el('div', { class: 'inbox-callout-body' }, el('p', null, inboxNextStep(detail, col, liveEntry)));
+    nodes.push(el('section', {
+      class: `inbox-callout${info.needs ? ' is-attention' : ''}`,
+      'aria-labelledby': 'inbox-callout-title',
+    }, [
+      el('h2', { id: 'inbox-callout-title' }, info.needs ? t('inbox.calloutNeeds') : t('inbox.calloutNext')),
+      reason,
+      ...buildInboxActions(detail, col, liveEntry, readOnly),
     ]));
+    if (!readOnly) {
+      const evidence = el('div', { class: 'inbox-evidence', tabindex: '-1' });
+      nodes.push(evidence);
+      loadInboxEvidence(detail.identifier, evidence, isHumanReviewColumn(col) ? reason : null);
+    }
     const facts = el('dl', { class: 'inbox-facts' });
     fillInboxFacts(facts, detail, liveEntry);
     if (inboxView) inboxView.factsEl = facts;
     nodes.push(facts);
-    nodes.push(...buildInboxActions(detail, col, liveEntry, readOnly));
     if (liveEntry) {
       const activity = inboxDisclosure('activity', t('inbox.liveActivity'), () => buildInboxLiveActivity(detail, liveEntry));
       activity.open = true;
@@ -3743,7 +3679,7 @@
       nodes.push(inboxDisclosure('description', t('common.description'), () => renderMarkdown(detail.description)));
     }
     nodes.push(inboxDisclosure('diff', t('inbox.changesDiff'), () => {
-      const box = el('div', null, [el('div', { class: 'history-muted' }, t('common.loading'))]);
+      const box = el('div', { class: 'inbox-diff-box', tabindex: '-1' });
       loadInboxDiff(detail.identifier, box);
       return box;
     }, { lazy: true }));
@@ -3810,9 +3746,10 @@
     }
     if (isHumanReviewColumn(col)) return t('inbox.nextReview');
     if (!liveEntry && isDocumentState(detail.state)) return t('inbox.nextDocument');
+    if (detail.attention && detail.attention.kind === 'blocked_dependency') {
+      return t('inbox.nextDependencies', { ids: blockedByIds(detail).join(', ') });
+    }
     if (attentionText) return attentionText;
-    const blockers = blockedByIds(detail);
-    if (blockers.length && issueNeedsHuman(detail, col)) return t('inbox.nextDependencies', { ids: blockers.join(', ') });
     if (liveEntry) return liveEntry.paused ? t('inbox.nextPaused') : t('inbox.nextWorking');
     if (col && !col.terminal) {
       const schedule = detail.scheduling;
@@ -3862,18 +3799,187 @@
     return button;
   }
 
-  // The branch diff for the selected ticket, against the board's target
-  // branch. Non-git boards, missing branches, and errors all show one note.
-  async function loadInboxDiff(identifier, box) {
-    let data = null;
+  // Host-run checks and changed files for the selected ticket. The last payload
+  // is painted first, so a background reload of the canvas does not flicker.
+  async function loadInboxEvidence(identifier, box, reasonEl) {
+    const view = inboxView;
+    const known = view && view.review && view.review.identifier === identifier ? view.review : null;
+    clearNodeKeepingFocus(box);
+    box.hidden = false;
+    if (known) paintInboxEvidence(known, box, reasonEl);
+    else box.appendChild(el('div', { class: 'skeleton inbox-evidence-skeleton' }));
+    box.setAttribute('aria-busy', 'true');
+    let review = null;
+    let failure = null;
     try {
-      const taskData = await api.getTaskBranches();
-      const match = ((taskData && taskData.branches) || []).find((row) => row.ticket && row.ticket.identifier === identifier);
-      if (match) data = await api.getGitDiff({ branch: match.branch, target: taskData.target_branch });
-    } catch (_) {
-      data = null;
+      review = await api.getIssueReview(identifier);
+    } catch (err) {
+      failure = err;
     }
-    if (!inboxView || inboxView.loadedId !== identifier) return;
+    if (!box.isConnected) return;
+    box.removeAttribute('aria-busy');
+    if (failure) {
+      if (known) return;
+      paintInboxLoadError(box, t('inbox.evidenceFailed', { error: failure.message }), () => loadInboxEvidence(identifier, box, reasonEl));
+      return;
+    }
+    view.review = review;
+    if (known && JSON.stringify(known) === JSON.stringify(review)) return;
+    paintInboxEvidence(review, box, reasonEl);
+  }
+
+  // Retry removes the button that has the focus. The block takes it over, so a
+  // keyboard user does not start again from the top of the page.
+  function clearNodeKeepingFocus(box) {
+    const focused = box.contains(document.activeElement);
+    clearNode(box);
+    if (focused) box.focus({ preventScroll: true });
+  }
+
+  function paintInboxLoadError(box, message, onRetry) {
+    const retry = el('button', { type: 'button', class: 'btn btn-sm', onClick: onRetry }, t('inbox.evidenceRetry'));
+    const focused = document.activeElement === box;
+    clearNode(box);
+    box.appendChild(el('div', { class: 'inbox-load-error', role: 'alert' }, [el('p', null, message), retry]));
+    if (focused) retry.focus({ preventScroll: true });
+  }
+
+  // In a sign-off lane (`reasonEl` set) the agent's own handoff note replaces
+  // the generic reason.
+  function paintInboxEvidence(review, box, reasonEl) {
+    if (reasonEl && review.handoff) {
+      clearNode(reasonEl);
+      reasonEl.appendChild(renderMarkdown(review.handoff));
+    }
+    clearNode(box);
+    if (review.checks.length) box.appendChild(buildInboxChecks(review.checks));
+    if (review.changes && review.changes.files.length) box.appendChild(buildInboxChangedFiles(review.changes));
+    box.hidden = !box.firstChild; // an empty block would only add a gap
+  }
+
+  function buildInboxChecks(checks) {
+    return el('section', { class: 'inbox-checks', 'aria-labelledby': 'inbox-checks-title' }, [
+      el('h2', { id: 'inbox-checks-title' }, t('inbox.checksTitle')),
+      el('ul', null, checks.map((check) => el('li', null, [
+        buildStatusGlyph(check.passed ? 'done' : 'blocked'),
+        el('div', { class: 'inbox-check-text' }, [
+          el('p', null, [
+            el('strong', null, check.passed
+              ? t('inbox.checkPassed')
+              : check.timed_out ? t('inbox.checkTimedOut') : t('inbox.checkFailed', { code: check.exit_code ?? '?' })),
+            el('span', null, [
+              canonicalStateName(check.lane),
+              humanizeDurationMs(check.duration_ms),
+              check.failed_before ? t('inbox.checkFailedBefore', { n: check.failed_before }) : null,
+            ].filter(Boolean).join(' · ')),
+          ]),
+          // The folder of the program pushes the useful part out of view.
+          el('code', { title: check.command }, check.command.replace(/^\S*\//, '')),
+        ]),
+      ]))),
+    ]);
+  }
+
+  function humanizeDurationMs(ms) {
+    if (ms == null) return null;
+    return ms < 1000 ? `${Math.round(ms)}ms` : humanizeSeconds(ms / 1000);
+  }
+
+  const INBOX_FILE_LIMIT = 8;
+
+  function buildInboxChangedFiles(changes) {
+    const { files, total } = changes;
+    const list = el('ul', { class: 'inbox-files' });
+    const paint = (limit) => {
+      clearNode(list);
+      for (const file of files.slice(0, limit)) list.appendChild(buildInboxFileRow(file));
+    };
+    paint(INBOX_FILE_LIMIT);
+    const section = el('section', { class: 'inbox-changes', 'aria-labelledby': 'inbox-changes-title' }, [
+      el('div', { class: 'inbox-section-head' }, [
+        el('h2', { id: 'inbox-changes-title' }, t('inbox.filesTitle', { n: total.files })),
+        buildDiffstat(total),
+        el('span', { class: 'inbox-changes-target' }, changes.merged
+          ? t('inbox.mergedInto', { target: changes.target })
+          : t('inbox.willMergeInto', { target: changes.target })),
+      ]),
+      list,
+    ]);
+    if (files.length > INBOX_FILE_LIMIT) {
+      const more = el('button', { type: 'button', class: 'btn btn-ghost btn-sm' }, t('inbox.filesMore', { n: files.length - INBOX_FILE_LIMIT }));
+      more.addEventListener('click', () => {
+        paint(files.length);
+        more.remove();
+        const next = list.children[INBOX_FILE_LIMIT];
+        if (next) next.querySelector('button').focus();
+      });
+      section.appendChild(more);
+    }
+    return section;
+  }
+
+  function buildDiffstat({ insertions, deletions }) {
+    return el('span', { class: 'inbox-diffstat' }, [
+      insertions || !deletions ? el('span', { class: 'diffstat-add' }, `+${insertions}`) : null,
+      deletions ? el('span', { class: 'diffstat-del' }, `−${deletions}`) : null,
+    ]);
+  }
+
+  function buildInboxFileRow(file) {
+    const button = el('button', { type: 'button', class: 'inbox-file', title: file.path }, [
+      el('span', { class: 'inbox-file-path' }, file.path),
+      file.evidence ? el('span', { class: 'inbox-file-note' }, t('inbox.fileEvidence')) : null,
+      file.binary ? el('span', { class: 'inbox-diffstat' }, t('inbox.fileBinary')) : buildDiffstat(file),
+    ]);
+    button.addEventListener('click', () => openInboxDiffAt(file.path));
+    return el('li', null, button);
+  }
+
+  // Open the diff disclosure and bring one file's hunk to the top of it.
+  function openInboxDiffAt(path) {
+    if (!inboxView) return;
+    const details = inboxView.canvas.querySelector('details[data-key="diff"]');
+    if (!details) return;
+    inboxView.diffTarget = path;
+    details.open = true;
+    // Built earlier without a diff (failed, or no changes yet): load it again.
+    const box = details.querySelector('.inbox-diff-box');
+    if (box && !box.querySelector('.inbox-diff') && !box.hasAttribute('aria-busy')) loadInboxDiff(inboxView.loadedId, box);
+    scrollInboxDiffToTarget();
+  }
+
+  // Runs on click and again once a lazily loaded diff has arrived.
+  function scrollInboxDiffToTarget() {
+    const path = inboxView && inboxView.diffTarget;
+    const diff = path && inboxView.canvas.querySelector('.inbox-diff');
+    if (!diff) return;
+    inboxView.diffTarget = null;
+    const line = [...diff.children].find((node) => node.dataset.file === path);
+    if (line) diff.scrollTop = line.offsetTop - diff.offsetTop;
+    diff.scrollIntoView({ block: 'nearest' });
+    diff.focus({ preventScroll: true });
+  }
+
+  // The branch diff for the selected ticket. After a merge the review payload
+  // names the commit it was merged onto, so shipped work stays readable.
+  async function loadInboxDiff(identifier, box) {
+    clearNodeKeepingFocus(box);
+    box.appendChild(el('div', { class: 'history-muted' }, t('common.loading')));
+    box.setAttribute('aria-busy', 'true');
+    let data = null;
+    let failure = null;
+    try {
+      const { changes } = await api.getIssueReview(identifier);
+      if (changes) data = await api.getGitDiff({ branch: changes.branch, target: changes.base });
+    } catch (err) {
+      failure = err;
+    }
+    if (!box.isConnected) return;
+    box.removeAttribute('aria-busy');
+    if (failure) {
+      paintInboxLoadError(box, t('inbox.diffFailed', { error: failure.message }), () => loadInboxDiff(identifier, box));
+      return;
+    }
     clearNode(box);
     const patch = data && data.patch;
     if (!patch) {
@@ -3887,7 +3993,11 @@
       role: 'region',
       tabindex: '0',
       'aria-label': t('inbox.changesDiff'),
-    }, lines.map((line) => el('div', { class: `diff-line ${diffLineClass(line)}` }, line || ' '))));
+    }, lines.map((line) => el('div', {
+      class: `diff-line ${diffLineClass(line)}`,
+      'data-file': line.startsWith('diff --git ') ? parseDiffPath(line) : null,
+    }, line || ' '))));
+    scrollInboxDiffToTarget();
     if (data.truncated) box.appendChild(el('div', { class: 'history-muted' }, t('git.diffTruncated')));
   }
 
@@ -3904,10 +4014,16 @@
     });
     const send = el('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, t('inbox.sendBack'));
     let form = null;
+    // One filled button at a time: while the form is open, that is Send back.
+    const setOpen = (open) => {
+      form.hidden = !open;
+      toggleButton.setAttribute('aria-expanded', String(open));
+      const approve = toggleButton.parentElement.querySelector('[data-inbox-action="approve"]');
+      if (approve) approve.classList.toggle('btn-primary', !open);
+    };
     const close = () => {
-      form.hidden = true;
+      setOpen(false);
       input.value = '';
-      toggleButton.setAttribute('aria-expanded', 'false');
       toggleButton.focus();
     };
     const cancel = el('button', { type: 'button', class: 'btn btn-ghost btn-sm', onClick: close }, t('common.cancel'));
@@ -3944,8 +4060,7 @@
     toggleButton.setAttribute('aria-expanded', 'false');
     toggleButton.addEventListener('click', () => {
       if (!form.hidden) { close(); return; }
-      form.hidden = false;
-      toggleButton.setAttribute('aria-expanded', 'true');
+      setOpen(true);
       input.focus();
     });
     return form;
@@ -4479,10 +4594,10 @@
     const height = 150;
     const padding = 20;
     const barGap = 6;
-    const barWidth = Math.max(4, (width - padding * 2) / points.length - barGap);
+    const barWidth = Math.min(48, Math.max(4, (width - padding * 2) / points.length - barGap));
     const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, class: 'chart-svg', preserveAspectRatio: 'none' });
     points.forEach((p, idx) => {
-      const barHeight = Math.max(((p.value || 0) / maxValue) * (height - padding * 2), 1);
+      const barHeight = p.value ? Math.max((p.value / maxValue) * (height - padding * 2), 1) : 0;
       const x = padding + idx * (barWidth + barGap);
       const y = height - padding - barHeight;
       const title = svgEl('title', {}, []);
@@ -4498,7 +4613,8 @@
     if (!points.length) return el('div', { class: 'chart-empty' }, t('common.noData'));
     const maxValue = Math.max(1, ...points.map((p) => p.value || 0));
     const rows = points.map((p) => {
-      const pct = Math.max(2, Math.round(((p.value || 0) / maxValue) * 100));
+      // Zero draws nothing; any real value stays visible.
+      const pct = p.value ? Math.max(2, Math.round((p.value / maxValue) * 100)) : 0;
       return el('div', { class: 'hbar-row' }, [
         el('div', { class: 'hbar-label' }, p.label),
         el('div', { class: 'hbar-track' }, [el('div', { class: 'hbar-fill', style: `width:${pct}%` })]),
@@ -7050,6 +7166,23 @@
     return isEditingFocused() || Boolean(document.querySelector('.card.dragging'));
   }
 
+  // Says on every page that this board runs the scripted `symphony demo` agent.
+  function renderDemoNote(board) {
+    let note = document.getElementById('demo-note');
+    const isDemo = Boolean(board && board.board && board.board.demo);
+    if (!isDemo) {
+      if (note) note.remove();
+      return;
+    }
+    if (!note) {
+      note = el('p', { id: 'demo-note', class: 'demo-note' });
+      const view = document.getElementById('view');
+      view.parentNode.insertBefore(note, view);
+    }
+    const text = t('demo.note');
+    if (note.textContent !== text) note.textContent = text;
+  }
+
   async function pollBoard() {
     // The fetch itself still runs while held, so the connection indicator
     // stays truthful.
@@ -7060,6 +7193,7 @@
       state.lastSuccessfulPollAt = Date.now();
       applyPmAvailability(board);
       applyChatAvailability(board);
+      renderDemoNote(board);
       if (!holdRender) {
         const firstLoad = !state.board;
         state.board = board;

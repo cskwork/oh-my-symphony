@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -23,6 +24,7 @@ from symphony.server import build_app
 from symphony.utils.auto_merge import AutoMergeResult
 from symphony.utils.git_ops import GitOpResult
 from symphony.webapi import (
+    meta_routes,
     _PUBLIC_SCHEDULE_REASONS,
     _request_is_loopback,
     TRUSTED_ORIGINS_ENV,
@@ -2465,3 +2467,86 @@ async def test_issue_detail_survives_budget_projection_failure(client, monkeypat
     payload = await response.json()
     assert payload["description"] == "Seed body."
     assert payload["budgets"] == {"available": False, "items": []}
+
+
+# ---------------------------------------------------------------------------
+# review evidence
+# ---------------------------------------------------------------------------
+
+
+async def test_issue_review_shows_question_checks_and_files(
+    git_repo: Path, client: TestClient
+) -> None:
+    ticket = git_repo / "kanban" / "SEED-1.md"
+    ticket.write_text(
+        ticket.read_text(encoding="utf-8") + "\n## Human Review\n\nShip it?\n",
+        encoding="utf-8",
+    )
+    traces = git_repo / ".symphony" / "traces"
+    traces.mkdir(parents=True, exist_ok=True)
+    row = {"from": "doing", "command": "pytest -q", "exit_code": 1, "passed": False}
+    (traces / "SEED-1.jsonl").write_text(
+        json.dumps(row) + "\n" + json.dumps({**row, "exit_code": 0, "passed": True}) + "\n",
+        encoding="utf-8",
+    )
+    resp = await client.get("/api/v1/issues/SEED-1/review")
+    assert resp.status == 200
+    payload = await resp.json()
+    assert payload["handoff"] == "Ship it?"
+    assert [(c["command"], c["passed"], c["failed_before"]) for c in payload["checks"]] == [
+        ("pytest -q", True, 1)
+    ]
+    changes = payload["changes"]
+    assert (changes["target"], changes["base"], changes["merged"]) == ("main", "main", False)
+    assert "feature.py" in [f["path"] for f in changes["files"]]
+
+
+async def test_issue_review_without_git_or_checks_is_empty(client: TestClient) -> None:
+    resp = await client.get("/api/v1/issues/SEED-1/review")
+    assert resp.status == 200
+    assert await resp.json() == {
+        "identifier": "SEED-1", "handoff": "", "checks": [], "changes": None,
+    }
+    assert (await client.get("/api/v1/issues/NOPE-9/review")).status == 404
+    assert (await client.get("/api/v1/issues/%2e%2e/review")).status in {400, 404}
+
+
+async def test_ui_files_are_revalidated_after_an_upgrade(client: TestClient) -> None:
+    for path in ("/", "/static/app.js", "/static/board-rules.js"):
+        resp = await client.get(path)
+        assert resp.status == 200
+        assert resp.headers["Cache-Control"] == "no-cache"
+        again = await client.get(path, headers={"If-None-Match": resp.headers["ETag"]})
+        assert again.status == 304
+
+
+async def test_a_changed_script_gets_a_new_address(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Browsers that cached a build without `no-cache` must not reuse its files."""
+    static = tmp_path / "static"
+    shutil.copytree(meta_routes.STATIC_DIR, static)
+    monkeypatch.setattr(meta_routes, "STATIC_DIR", static)
+
+    async def page() -> tuple[dict[str, str], str]:
+        resp = await client.get("/")
+        assert resp.content_type == "text/html"
+        found = re.findall(r'(?:src|href)="/static/([^"?]+)([^"]*)"', await resp.text())
+        return dict(found), resp.headers["ETag"]
+
+    before, etag = await page()
+    assert set(before) == {"style.css", "i18n.js", "board-rules.js", "app.js"}
+    assert all(re.fullmatch(r"\?v=[0-9a-f]{12}", version) for version in before.values())
+    assert (await client.get(f"/static/app.js{before['app.js']}")).status == 200
+    assert await page() == (before, etag)
+
+    with (static / "app.js").open("a", encoding="utf-8") as script:
+        script.write("// next release\n")
+    after, new_etag = await page()
+    assert {name for name in before if before[name] != after[name]} == {"app.js"}
+    assert new_etag != etag
+
+
+async def test_board_says_whether_it_is_the_demo(client: TestClient) -> None:
+    payload = await (await client.get("/api/v1/board")).json()
+    assert payload["board"]["demo"] is False
