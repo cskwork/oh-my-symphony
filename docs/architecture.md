@@ -41,7 +41,8 @@ src/symphony/
 ├── trackers/            # board adapters (file, jira, linear)
 ├── tui/                 # Textual Kanban UI — see "TUI package"
 ├── utils/               # archive, auto-merge, keep-awake, wiki-sweep
-├── web/static/           # built-in browser board assets (board-rules.js: pure ticket rules, app.js: UI)
+├── web/static/           # built-in browser board assets (board-rules.js: pure ticket rules, app.js: UI);
+│                         # scripts/build_site.py also publishes them as the site's web demo
 └── workflow/            # WORKFLOW.md loader + typed config — see below
 ```
 

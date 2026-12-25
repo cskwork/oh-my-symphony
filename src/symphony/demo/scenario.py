@@ -56,6 +56,8 @@ def plan_turn(
         sections = text["document"].format(id=identifier, title=title)
         if needs_person:
             question = spec.question[lang] if spec else text["custom_question"]
+            if _count(body, REVIEW_FEEDBACK):
+                question = f"{text['feedback_seen']}\n\n{question}"
             sections += text["review"].format(question=question)
         return Turn(
             text["document_steps"],

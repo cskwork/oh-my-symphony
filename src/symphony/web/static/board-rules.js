@@ -18,6 +18,11 @@
     return String(name || '').trim().toLowerCase() === 'blocked';
   }
 
+  // Put away on purpose: not work, and not finished work either.
+  function isArchivedState(name) {
+    return /^(archived?|cancell?ed)$/i.test(String(name || '').trim());
+  }
+
   function blockedByIds(issue) {
     if (!issue || !Array.isArray(issue.blocked_by)) return [];
     return issue.blocked_by
@@ -32,7 +37,7 @@
     const kind = issue.attention.kind;
     if (kind === 'retry_scheduled') return true;
     if (kind !== 'blocked_dependency') return false;
-    return !(issue.blocked_by || []).some((b) => /^(archived?|cancell?ed)$/i.test(String((b && b.state) || '').trim()));
+    return !(issue.blocked_by || []).some((b) => isArchivedState(b && b.state));
   }
 
   // A lane a person signs off in: "Human Review", "Approval", or a terminal
@@ -55,19 +60,11 @@
     const issues = (board && board.issues) || [];
     const live = (board && board.live) || {};
     const colByName = new Map(columns.map((c) => [c.name, c]));
-    let needsYou = 0;
-    let working = 0;
-    let active = 0;
-    let done = 0;
+    const counts = { needs: 0, working: 0, waiting: 0, done: 0, archived: 0 };
     for (const issue of issues) {
-      const col = colByName.get(issue.state);
-      const isTerminal = Boolean(col && col.terminal);
-      if (live[issue.identifier] && !live[issue.identifier].paused) working += 1;
-      if (!isTerminal) active += 1;
-      if (issueNeedsHuman(issue, col)) needsYou += 1;
-      else if (isTerminal) done += 1;
+      counts[inboxClassify(issue, colByName.get(issue.state), live[issue.identifier]).group] += 1;
     }
-    return { needsYou, working, active, done };
+    return { needsYou: counts.needs, working: counts.working, waiting: counts.waiting, done: counts.done };
   }
 
   // "Approve & ship" moves to the board's terminal success lane: a terminal
@@ -89,19 +86,20 @@
     return found ? found.name : null;
   }
 
-  // One classification for the queue group, the glyph, and the callout. The
-  // needs-you test is the Board's own (issueNeedsHuman), so the Inbox count,
-  // the sidebar badge, and #needs-you-toggle always agree.
+  // One classification for the queue group, the glyph, the callout, and the
+  // Board tallies, so every number on screen agrees. "working" means an agent
+  // runs right now; an open ticket without a running agent is "waiting".
   function inboxClassify(issue, col, liveEntry) {
     const needs = issueNeedsHuman(issue, col);
-    let group = 'done';
+    let group = 'waiting';
     if (needs) group = 'needs';
-    else if (liveEntry || (col && !col.terminal)) group = 'working';
+    else if (liveEntry && !liveEntry.paused) group = 'working';
+    else if (isArchivedState(issue.state)) group = 'archived';
+    else if (col && col.terminal && !liveEntry) group = 'done';
     let tone = 'idle';
     if (isBlockedState(issue.state)) tone = 'blocked';
     else if (needs) tone = 'attention';
-    else if (liveEntry && !liveEntry.paused) tone = 'working';
-    else if (group === 'done') tone = 'done';
+    else if (group === 'working' || group === 'done') tone = group;
     return { group, tone, needs };
   }
 

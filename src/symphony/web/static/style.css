@@ -856,7 +856,19 @@ input, textarea, [contenteditable="true"] {
   font-size: 0.8125rem;
   line-height: 1.45;
   word-break: keep-all;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
 }
+.demo-note a { color: var(--accent); font-weight: 600; }
+.demo-note a { display: inline-flex; align-items: center; }
+@media (max-width: 768px) {
+  .demo-note { padding: 0.5rem 1rem 0; }
+  .demo-note a { min-block-size: 44px; }
+}
+.demo-note a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.demo-note .demo-note-home { margin-inline-start: auto; font-weight: 500; }
 
 #api-token-banner-root .api-token-banner {
   display: flex;
@@ -1783,6 +1795,8 @@ kbd {
   padding: 0.25rem 0;
   width: 100%;
 }
+
+.drawer-decision { display: grid; gap: 1rem; min-width: 0; }
 
 .drawer-title-input:focus { outline: none; border-bottom: 2px solid var(--accent); }
 
@@ -3291,8 +3305,8 @@ svg.icon {
   top: 0;
   z-index: 1;
   display: flex;
-  gap: 0.25rem;
-  padding: 0.5rem 0.75rem;
+  gap: 0.125rem;
+  padding: 0.5rem 0.625rem;
   overflow-x: auto;
   background: var(--bg-subtle);
   border-bottom: 1px solid var(--border-subtle);
@@ -3304,7 +3318,7 @@ svg.icon {
   align-items: center;
   gap: 0.375rem;
   min-block-size: 1.875rem;
-  padding: 0.25rem 0.625rem;
+  padding: 0.25rem 0.5rem;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -4046,7 +4060,9 @@ dialog.modal-dialog.mobile-more-dialog { width: min(28rem, calc(100vw - 1rem)); 
   .main { flex: 1 1 auto; min-height: 0; width: 100%; }
   .mobile-tabbar {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* Chat has no tab unless it is installed; the others share the width. */
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     flex: 0 0 auto;
     border-top: 1px solid var(--border-subtle);
     background: var(--bg-canvas);

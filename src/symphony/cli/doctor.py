@@ -59,6 +59,7 @@ from ..workflow import (
     build_service_config,
     load_workflow,
     resolve_workflow_path,
+    SUPPORTED_AGENT_KINDS,
     selectable_agent_kinds,
 )
 from ..workflow.preflight import stage_turn_budget_error
@@ -166,27 +167,36 @@ def check_api_token_env(cfg: ServiceConfig) -> CheckResult:
     return CheckResult(name, "pass", "set; bearer token required on /api/")
 
 
+def _agent_command(cfg: ServiceConfig, kind: str) -> str | None:
+    """The configured command line of one agent kind; None for an unknown kind."""
+    if kind in cfg.agent.profiles:
+        return cfg.agent.profiles[kind].command
+    if kind not in SUPPORTED_AGENT_KINDS:
+        return None
+    return getattr(cfg, kind.replace("-", "_")).command
+
+
+def _missing_agent_advice(cfg: ServiceConfig, missing: str) -> str:
+    """What to do next: an agent that is installed here, or the demo."""
+    installed = []
+    for kind in sorted(selectable_agent_kinds(cfg.agent.profiles) - {missing}):
+        argv = (_agent_command(cfg, kind) or "").split()
+        if argv and shutil.which(argv[0].strip("\"'")):
+            installed.append(kind)
+    if installed:
+        return (
+            f"Installed here: {', '.join(installed)}. Set `agent: {{kind: {installed[0]}}}` "
+            f"in {cfg.workflow_path.name} to use it"
+        )
+    return (
+        "Install an agent CLI, or run `symphony demo` to try Symphony without one"
+    )
+
+
 def check_agent_cli(cfg: ServiceConfig) -> CheckResult:
     kind = cfg.agent.kind
-    if kind == "codex":
-        command = cfg.codex.command
-    elif kind == "claude":
-        command = cfg.claude.command
-    elif kind == "gemini":
-        command = cfg.gemini.command
-    elif kind == "agy":
-        command = cfg.agy.command
-    elif kind == "kiro":
-        command = cfg.kiro.command
-    elif kind == "opencode":
-        command = cfg.opencode.command
-    elif kind == "pi":
-        command = cfg.pi.command
-    elif kind == "prime-agent":
-        command = cfg.prime_agent.command
-    elif kind in cfg.agent.profiles:
-        command = cfg.agent.profiles[kind].command
-    else:
+    command = _agent_command(cfg, kind)
+    if command is None:
         return CheckResult(
             f"agent.kind={kind}", "fail", f"unsupported agent kind {kind!r}; "
             f"supported: {sorted(selectable_agent_kinds(cfg.agent.profiles))}",
@@ -217,7 +227,10 @@ def check_agent_cli(cfg: ServiceConfig) -> CheckResult:
     if located is None and binary == "python":
         located = sys.executable
     if located is None:
-        return CheckResult(name, "fail", f"{binary!r} not on $PATH (configured: {command!r})")
+        return CheckResult(
+            name, "fail",
+            f"{binary!r} not on $PATH (configured: {command!r}). {_missing_agent_advice(cfg, kind)}",
+        )
     probe = _probe_agent_binary(located)
     if probe is not None:
         return CheckResult(name, probe[0], f"{binary} → {located}; {probe[1]}")
