@@ -986,10 +986,11 @@ class RunRegistry(_ReleaseRegistry, _PmRegistry, _RunRegistryBase):
             params.append(agent)
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         params.append(limit)
-        rows = self._connect().execute(
-            f"SELECT * FROM runs {where} ORDER BY rowid DESC LIMIT ?",
-            params,
-        ).fetchall()
+        with self._read_conn() as conn:
+            rows = conn.execute(
+                f"SELECT * FROM runs {where} ORDER BY rowid DESC LIMIT ?",
+                params,
+            ).fetchall()
         return [_record(row) for row in rows]
 
     def run_events(self, run_id: str) -> list[dict[str, Any]]:

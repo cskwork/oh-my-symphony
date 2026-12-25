@@ -103,3 +103,34 @@ async def test_budget_read_does_not_double_count_a_worker_finishing_during_histo
     rows = {row["name"]: row for row in (await task)["items"]}
     assert rows["total_turns"]["used"] == 6
     assert rows["reopens"]["used"] is None
+
+
+async def test_budget_snapshot_reads_real_sqlite_run_registry_across_threads(tmp_path):
+    from symphony.orchestrator.run_registry import RunRegistry
+
+    orch, cfg, issue = setup_budget()
+    registry = RunRegistry(tmp_path / "state.db")
+    try:
+        done_issue = replace(issue, state="Done")
+        for _ in range(2):
+            run_id = registry.acquire_run(
+                done_issue,
+                workspace_path=tmp_path / "ws",
+                attempt=None,
+                attempt_kind="initial",
+                agent_kind="codex",
+            )
+            assert run_id is not None
+            assert registry.complete_run(
+                issue_id=done_issue.id, run_id=run_id, status="normal"
+            )
+        orch._run_registry = registry
+        result = await orch.issue_budget_snapshot(issue)
+        rows = {row["name"]: row for row in result["items"]}
+        assert orch._registry_error_count == 0
+        assert rows["reopens"]["used"] == 1
+        assert rows["reopens"]["remaining"] == 1
+        assert rows["reopens"]["status"] == "remaining"
+    finally:
+        registry.close()
+

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import sqlite3
+import threading
 import uuid
+from collections.abc import Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -30,6 +33,7 @@ class _RunRegistryBase:
         self._path = path
         self._lease_ttl = lease_ttl
         self._conn: sqlite3.Connection | None = None
+        self._owner_thread_id = threading.get_ident()
         # Owner identity lets a restarted process distinguish "a dead
         # process's leftover lease" (reclaim now) from "a live peer's lease"
         # (honor until TTL). The boot id is unique per registry instance so
@@ -70,6 +74,28 @@ class _RunRegistryBase:
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._conn.execute("PRAGMA foreign_keys=ON")
         return self._conn
+
+    @contextlib.contextmanager
+    def _read_conn(self) -> Iterator[sqlite3.Connection]:
+        """Yield a SQLite connection safe for the calling thread.
+
+        The owning thread reuses ``self._conn`` directly. Worker threads
+        (for example ``asyncio.to_thread`` in ``issue_budget_snapshot``) open
+        a short-lived read-only WAL connection and close it immediately so
+        handles never leak across threads or break Windows file cleanup.
+        """
+        if threading.get_ident() == self._owner_thread_id:
+            yield self._connect()
+            return
+        conn = sqlite3.connect(
+            self._path, timeout=SQLITE_BUSY_TIMEOUT_S, isolation_level=None
+        )
+        try:
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA query_only=ON")
+            yield conn
+        finally:
+            conn.close()
 
     def _ensure_schema(self) -> None:
         """Bring the database up to the latest schema version.

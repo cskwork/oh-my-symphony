@@ -1875,3 +1875,103 @@ async def test_inbox_diff_recovers_from_a_failed_request_e2e(
                 assert await diff.locator(".inbox-load-error").count() == 0
         finally:
             await browser.close()
+
+
+async def test_e2e_audit_regressions(board_dir: Path) -> None:
+    """Covers manual_confirm_done tone, live Human Review guard, mobile Workflow, and 200% zoom."""
+    class _AuditStubOrchestrator(_StubOrchestrator):
+        def snapshot(self) -> dict[str, Any]:
+            base = super().snapshot()
+            base["counts"]["running"] = 1
+            base["running"] = [
+                {
+                    "issue_id": "SEED-REVIEW",
+                    "issue_identifier": "SEED-REVIEW",
+                    "state": "Human Review",
+                    "agent_kind": "codex",
+                    "turn_count": 3,
+                    "last_event": "turn_completed",
+                    "last_message": "Finalizing worktree commit.",
+                    "started_at": "2026-07-02T00:00:00Z",
+                    "last_event_at": "2026-07-02T00:00:05Z",
+                    "paused": False,
+                    "tokens": {"total_tokens": 50},
+                }
+            ]
+            return base
+
+        async def recent_runs(
+            self,
+            issue_id: str | None = None,
+            limit: int = 50,
+            *,
+            query: str | None = None,
+            status: str | None = None,
+            agent: str | None = None,
+        ) -> tuple[list[dict[str, Any]], str | None]:
+            del issue_id, limit, query, status, agent
+            row = self._run_summary()
+            row["status"] = "manual_confirm_done"
+            row["attempt_kind"] = "manual-confirmation"
+            row["agent_kind"] = "operator"
+            return [row], None
+
+    state = WorkflowState(board_dir / "WORKFLOW.md")
+    cfg, err = state.reload()
+    assert err is None and cfg is not None
+    app = build_app(cast(Orchestrator, _AuditStubOrchestrator(state)))
+    client = TestClient(TestServer(app))
+    await client.start_server()
+    base_url = str(client.make_url("/")).rstrip("/")
+    assert async_playwright is not None
+    try:
+        async with async_playwright() as p:
+            try:
+                browser = await p.chromium.launch()
+            except Exception as exc:
+                pytest.skip(f"Playwright Chromium unavailable: {exc}")
+            page = await browser.new_page(viewport={"width": 1440, "height": 900})
+            try:
+                # 1. manual_confirm_done renders as green ok status, not failed
+                await page.goto(f"{base_url}/#/runs", wait_until="networkidle")
+                badge = page.locator(".run-attempt-row .run-status").first
+                await badge.wait_for()
+                assert await badge.inner_text() == "manual_confirm_done"
+                classes = await badge.get_attribute("class") or ""
+                assert "run-status-ok" in classes and "run-status-failed" not in classes
+
+                # 2. Human Review card with a live exiting worker disables Approve & Request changes
+                await page.goto(f"{base_url}/#/inbox", wait_until="networkidle")
+                await page.locator('.inbox-row[data-issue-id="SEED-REVIEW"]').click()
+                approve = page.locator('button[data-inbox-action="approve"]')
+                req_changes = page.locator('button[data-inbox-action="request-changes"]')
+                await approve.wait_for()
+                assert await approve.is_disabled()
+                assert await req_changes.is_disabled()
+
+                # 3. 200% browser text zoom stacks Inbox so canvas is not crushed
+                await page.evaluate("() => { document.documentElement.style.fontSize = '200%'; }")
+                await page.wait_for_timeout(150)
+                canvas_box = await page.locator(".inbox-canvas").bounding_box()
+                assert canvas_box is not None and canvas_box["width"] >= 800, canvas_box
+                await _assert_no_document_overflow(page, "inbox 200% zoom")
+                await page.evaluate("() => { document.documentElement.style.fontSize = ''; }")
+
+                # 4. Mobile 390px Workflow rows wrap cleanly without clipping buttons off-screen
+                await page.set_viewport_size({"width": 390, "height": 844})
+                await page.goto(f"{base_url}/#/workflow", wait_until="networkidle")
+                first_row = page.locator(".wf-row").first
+                await first_row.wait_for()
+                await _assert_no_document_overflow(page, "mobile workflow")
+                for selector in (".wf-name", ".wf-desc", "button.btn-icon.danger"):
+                    box = await first_row.locator(selector).bounding_box()
+                    assert box is not None and box["x"] >= 0 and box["x"] + box["width"] <= 391, (
+                        selector,
+                        box,
+                    )
+                    assert box["width"] >= 44, (selector, box)
+            finally:
+                await browser.close()
+    finally:
+        await client.close()
+

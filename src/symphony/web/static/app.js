@@ -3744,7 +3744,11 @@
     if (isBlockedState(detail.state)) {
       return attentionText ? `${t('inbox.nextBlocked')} ${attentionText}` : t('inbox.nextBlocked');
     }
-    if (isHumanReviewColumn(col)) return t('inbox.nextReview');
+    if (isHumanReviewColumn(col)) {
+      return liveEntry
+        ? (liveEntry.paused ? t('inbox.nextPaused') : t('inbox.nextWorking'))
+        : t('inbox.nextReview');
+    }
     if (!liveEntry && isDocumentState(detail.state)) return t('inbox.nextDocument');
     if (detail.attention && detail.attention.kind === 'blocked_dependency') {
       return t('inbox.nextDependencies', { ids: blockedByIds(detail).join(', ') });
@@ -4082,6 +4086,7 @@
           approveButton.dataset.inboxAction = 'approve';
           approveButton.dataset.keys = 'a';
           approveButton.setAttribute('aria-keyshortcuts', 'a');
+          if (liveEntry) approveButton.disabled = true;
           buttons.push(approveButton);
         }
         if (reworkState && reworkState !== detail.state) {
@@ -4091,6 +4096,7 @@
             'data-inbox-action': 'request-changes',
             'data-keys': 'c',
             'aria-keyshortcuts': 'c',
+            disabled: Boolean(liveEntry),
           }, t('inbox.requestChanges'));
           feedbackForm = buildInboxFeedbackForm(detail, reworkState, requestButton);
           buttons.push(requestButton);
@@ -4397,7 +4403,7 @@
   function runStatusTone(status) {
     const value = String(status || '').toLowerCase();
     if (value === 'active' || value === 'reclaiming') return 'active';
-    if (value === 'normal' || value === 'completed' || value === 'done') return 'ok';
+    if (value === 'normal' || value === 'completed' || value === 'done' || value === 'manual_confirm_done') return 'ok';
     if (value === 'cancelled' || value === 'paused' || value === 'manual_stop') return 'neutral';
     return value ? 'failed' : 'neutral';
   }

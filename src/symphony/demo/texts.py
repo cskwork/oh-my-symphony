@@ -294,6 +294,13 @@ TEXTS: dict[str, dict[str, Any]] = {
         "failed": "exited with {code}.",
         "turn_done": "{id} moved to {state}.",
         "nothing": "The script has nothing to do for {id} in {state}.",
+        "chat_unavailable": (
+            "This is the scripted demo agent — no AI model is connected, so live "
+            "repository chat is unavailable here. Review the waiting ticket in Inbox, "
+            "add a request there to watch the scripted workflow run, or configure a "
+            "real agent CLI (such as codex, claude, gemini, or pi) in WORKFLOW.md "
+            "to chat with your codebase."
+        ),
     },
     "ko": {
         "triage_steps": ("티켓을 읽고 있습니다",),
@@ -339,5 +346,11 @@ TEXTS: dict[str, dict[str, Any]] = {
         "failed": "명령의 종료 코드는 {code}입니다.",
         "turn_done": "{id} 티켓을 {state} 단계로 옮겼습니다.",
         "nothing": "{state} 단계의 {id} 티켓에는 정해진 작업이 없습니다.",
+        "chat_unavailable": (
+            "스크립트로 동작하는 데모 에이전트에는 AI 모델이 연결되어 있지 않아 실시간 저장소 "
+            "채팅을 사용할 수 없습니다. 인박스에서 대기 중인 티켓을 검토하거나 새 요청을 추가해 "
+            "데모 흐름을 체험하고, 실제 채팅을 쓰려면 WORKFLOW.md에 codex·claude·gemini·pi "
+            "같은 에이전트 CLI를 설정하세요."
+        ),
     },
 }

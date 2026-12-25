@@ -682,6 +682,30 @@ def test_summarize_claude_frame_extracts_text_deltas() -> None:
     assert _summarize_claude_frame(_delta_frame("")) == []
 
 
+def test_summarize_frame_handles_acp_profiles() -> None:
+    from symphony.chat import _summarize_frame
+
+    assert _summarize_frame("demo", {"type": "agent_delta", "text": "Hello"}) == [
+        ("agent_delta", "Hello", {})
+    ]
+    assert _summarize_frame("custom-acp", {"type": "agent_delta", "text": ""}) == []
+    assert _summarize_frame(
+        "custom-acp", {"type": "agent_thought", "text": "private chain"}
+    ) == []
+    assert _summarize_frame(
+        "custom-acp", {"type": "usage", "context_used_tokens": 100}
+    ) == []
+    assert _summarize_frame(
+        "custom-acp",
+        {
+            "type": "tool_call",
+            "kind": "read",
+            "title": "Read README.md",
+            "status": "completed",
+        },
+    ) == [("tool_activity", "read", {"detail": "Read README.md · completed"})]
+
+
 def test_summarize_codex_frame_omits_nonterminal_and_private_frames() -> None:
     assert _summarize_codex_frame(
         {"type": "agent_delta", "text": "Hel", "item_id": "private-item-id"}
