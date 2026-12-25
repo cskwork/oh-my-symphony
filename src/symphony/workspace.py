@@ -9,6 +9,8 @@ import shlex
 import shutil
 import subprocess
 import sys
+import threading
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,6 +29,10 @@ from .workflow import HooksConfig
 from .workflow.constants import SYMPHONY_BRANCH_PREFIX
 
 log = get_logger()
+
+# Serialize snapshot commits per workspace so overlapping worker_exit and
+# operator confirm_done calls never race on the same worktree's .git/index.lock.
+_workspace_commit_locks: defaultdict[Path, threading.Lock] = defaultdict(threading.Lock)
 
 _OWNER_MARKER_DIR = ".symphony-workspace-owners"
 _HOOK_OUTPUT_DIR = ".symphony-workspace-hook-output"
@@ -1188,15 +1194,18 @@ async def commit_workspace_on_done(
         "SYMPHONY_AUTO_COMMIT_MSG": msg,
     }
 
+    workspace_lock = _workspace_commit_locks[path.resolve()]
+
     def _do_run() -> subprocess.CompletedProcess[bytes]:
-        return subprocess.run(
-            [resolve_bash(), "-lc", script],
-            cwd=str(path),
-            capture_output=True,
-            timeout=timeout_s if timeout_s > 0 else None,
-            env=env,
-            check=False,
-        )
+        with workspace_lock:
+            return subprocess.run(
+                [resolve_bash(), "-lc", script],
+                cwd=str(path),
+                capture_output=True,
+                timeout=timeout_s if timeout_s > 0 else None,
+                env=env,
+                check=False,
+            )
 
     log.info("auto_commit_start", path=str(path), identifier=identifier)
     try:

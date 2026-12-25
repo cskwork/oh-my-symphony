@@ -159,7 +159,7 @@ async def confirm_done(self: Orchestrator, identifier: str) -> dict[str, Any]:
             if cfg.agent.auto_commit_on_done:
                 history = await _core().finalize_delivery_history(
                     path, identifier=identifier, title=issue.title,
-                    state=issue.state, push=cfg.agent.auto_merge_push_target,
+                    state=done_state, push=cfg.agent.auto_merge_push_target,
                 )
                 if not history.durable or history.status == HISTORY_PUSH_FAILED:
                     debug.last_error = f"history gate failed ({history.status}): {history.detail}"

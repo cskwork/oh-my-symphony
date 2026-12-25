@@ -65,6 +65,20 @@ def test_a_visitor_ticket_ends_with_a_person() -> None:
     assert last is not None and last.next_state == "Human Review"
 
 
+@pytest.mark.parametrize("lang", sorted(TEXTS))
+def test_demo_agent_handles_chat_directory_without_ticket_file(
+    tmp_path: Path, lang: str
+) -> None:
+    from symphony.demo.agent import run_turn
+
+    workflow, created = open_or_create(tmp_path / f"demo-{lang}", lang)
+    assert created
+    said: list[str] = []
+    reply = run_turn(workflow.parent, said.append, lang)
+    assert reply == TEXTS[lang]["chat_unavailable"]
+    assert said == []
+
+
 # -- the folder ---------------------------------------------------------------
 
 
@@ -131,9 +145,9 @@ def _wait_for_states(base: str, expected: dict[str, str]) -> dict[str, str]:
     deadline = time.monotonic() + 120
     states: dict[str, str] = {}
     while time.monotonic() < deadline:
-        issues = _get(f"{base}/api/v1/board")["issues"]
-        states = {i["identifier"]: i["state"] for i in issues}
-        if states == expected:
+        board = _get(f"{base}/api/v1/board")
+        states = {i["identifier"]: i["state"] for i in board["issues"]}
+        if states == expected and not board.get("live"):
             return states
         time.sleep(0.5)
     return states
