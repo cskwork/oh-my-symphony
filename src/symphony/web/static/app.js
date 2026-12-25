@@ -668,7 +668,8 @@
 
   function renderMarkdown(source) {
     const root = document.createDocumentFragment();
-    const lines = String(source || '').replace(/\r\n/g, '\n').split('\n');
+    // Ticket files mark generated blocks with HTML comments; those are not copy.
+    const lines = String(source || '').replace(/\r\n/g, '\n').replace(/^<!--.*-->[ \t]*$/gm, '').split('\n');
     let i = 0;
     let listBuffer = null;
 
@@ -854,6 +855,10 @@
 
   function renderInline(text) {
     const nodes = [];
+    // A link to a file next to the ticket (`[name](<path>)`) cannot open here: show its name.
+    text = String(text)
+      .replace(/\[[^\]]+\]\(<[^>]*>\)\s+—\s+(?=`)/g, '')
+      .replace(/\[([^\]]+)\]\(<[^>]*>\)/g, '$1');
     const pattern = /(\[[^\]]+\]\((https?:\/\/[^\s)]+)\))|(\*\*[^*]+\*\*)|(__[^_]+__)|(`[^`]+`)|(\*[^*]+\*)|(_[^_]+_)/g;
     let lastIndex = 0;
     let match;
@@ -1920,7 +1925,7 @@
       el('div', { class: 'factory-counts' }, [
         stat('is-needs-you', t('board.tallyNeedsYou'), counts.needsYou),
         stat('is-working', t('board.tallyWorking'), counts.working),
-        stat('is-active', t('board.tallyActive'), counts.active),
+        stat('is-waiting', t('board.tallyWaiting'), counts.waiting),
         stat('is-done', t('board.tallyDone'), counts.done),
       ]),
       toggleBtn,
@@ -2738,7 +2743,9 @@
     const decision = scheduleDecision(schedule, node);
     const section = el('section', { class: 'drawer-execution', 'aria-label': t('issue.executionStatus') });
     section.appendChild(el('h3', {}, t('issue.executionStatus')));
-    section.appendChild(el('p', { class: 'execution-reason' }, scheduleReasonLabel(decision)));
+    section.appendChild(el('p', { class: 'execution-reason' }, isHumanReviewColumn(boardColumnFor(detail.state))
+      ? t('issue.waitingForPerson')
+      : scheduleReasonLabel(decision)));
     if (decision.code === 'waiting_global_capacity' || decision.code === 'waiting_state_capacity') {
       section.appendChild(el('p', { class: 'history-muted' }, t('issue.capacityHelp')));
     }
@@ -2796,6 +2803,39 @@
     limits.appendChild(list);
     section.appendChild(limits);
     return section;
+  }
+
+  // A ticket that waits for a person answers "what do I do?" first: the same
+  // reason, checks, and decision buttons as the Inbox, above every other field.
+  function buildDrawerDecision(detail) {
+    const col = boardColumnFor(detail.state);
+    const inReview = isHumanReviewColumn(col);
+    if (!inReview && !isBlockedState(detail.state)) return null;
+    const readOnly = Boolean(state.board && state.board.board.read_only);
+    const liveEntry = inboxLiveEntry(detail);
+    const reason = el('div', { class: 'inbox-callout-body' }, el('p', null, inboxNextStep(detail, col, liveEntry)));
+    const checks = el('div', { class: 'inbox-evidence', hidden: true });
+    if (!readOnly && inReview) {
+      api.getIssueReview(detail.identifier).then((review) => {
+        if (!reason.isConnected) return;
+        if (review.handoff) {
+          clearNode(reason);
+          reason.appendChild(renderMarkdown(review.handoff));
+        }
+        if (review.checks.length) {
+          checks.appendChild(buildInboxChecks(review.checks));
+          checks.hidden = false;
+        }
+      }).catch(() => { /* the general reason and the buttons stay usable */ });
+    }
+    return el('div', { class: 'drawer-decision' }, [
+      el('section', { class: 'inbox-callout is-attention', 'aria-labelledby': 'drawer-decision-title' }, [
+        el('h2', { id: 'drawer-decision-title' }, t('inbox.calloutNeeds')),
+        reason,
+        ...buildInboxActions(detail, col, liveEntry, readOnly, { inDrawer: true }),
+      ]),
+      checks,
+    ]);
   }
 
   function buildDrawerContent(detail) {
@@ -2966,9 +3006,11 @@
     container.appendChild(header);
     if (navBar) container.appendChild(navBar);
     container.appendChild(titleInput);
+    const decision = buildDrawerDecision(detail);
+    if (decision) container.appendChild(decision);
     container.appendChild(fieldsGrid);
     container.appendChild(buildExecutionSection(detail));
-    if (detail.attention) {
+    if (detail.attention && !decision) {
       container.appendChild(el('div', { class: `drawer-attention attention-${detail.attention.kind || 'info'}` }, [
         el('strong', null, detail.attention.label || t('board.attention')),
         el('span', null, detail.attention.message || ''),
@@ -2981,14 +3023,6 @@
           await runControlAction(api.skipDocument, detail.identifier, t('issue.skippedDocument'));
         },
       }, t('issue.skipDocument')));
-    }
-    if (!detail.live && isBlockedState(detail.state)) {
-      container.appendChild(el('button', {
-        class: 'btn btn-ghost',
-        onClick: async () => {
-          await runControlAction(api.recoverBlocked, detail.identifier, t('issue.rcaQueued'));
-        },
-      }, t('issue.openRca')));
     }
     if (detail.live) container.appendChild(buildLiveSection(detail));
     container.appendChild(buildRunHistorySection(detail));
@@ -3229,6 +3263,7 @@
       state.board = board;
       state.connected = true;
       state.lastSuccessfulPollAt = Date.now();
+      renderDemoNote(board);
       updateConnectionIndicator();
       updateDocumentTitle();
       if (state.route === 'board') {
@@ -3251,12 +3286,14 @@
   const INBOX_GROUPS = [
     ['needs', 'inbox.groupNeeds', 'inbox.emptyNeeds'],
     ['working', 'inbox.groupWorking', 'inbox.emptyWorking'],
+    ['waiting', 'inbox.groupWaiting', 'inbox.emptyWaiting'],
     ['done', 'inbox.groupDone', 'inbox.emptyDone'],
   ];
   const INBOX_FILTERS = [
     ['all', 'common.all'],
     ['needs', 'board.tallyNeedsYou'],
     ['working', 'board.tallyWorking'],
+    ['waiting', 'board.tallyWaiting'],
     ['done', 'board.tallyDone'],
   ];
 
@@ -3287,7 +3324,7 @@
     const columns = (board && board.columns) || [];
     const colByName = new Map(columns.map((c) => [c.name, c]));
     const live = (board && board.live) || {};
-    const groups = { needs: [], working: [], done: [] };
+    const groups = { needs: [], working: [], waiting: [], done: [], archived: [] };
     for (const issue of (board && board.issues) || []) {
       const col = colByName.get(issue.state);
       const liveEntry = live[issue.identifier] || null;
@@ -3297,15 +3334,20 @@
     const byPriority = (a, b) => priorityRank(a.issue) - priorityRank(b.issue);
     groups.needs.sort(byPriority);
     groups.working.sort(byPriority);
+    groups.waiting.sort(byPriority);
     groups.done.sort((a, b) => String(b.issue.updated_at || '').localeCompare(String(a.issue.updated_at || '')));
-    groups.done = groups.done.slice(0, INBOX_DONE_LIMIT);
     return groups;
   }
 
   function inboxVisibleEntries(model) {
     return INBOX_GROUPS
       .filter(([key]) => state.inboxFilter === 'all' || state.inboxFilter === key)
-      .flatMap(([key]) => model[key]);
+      .flatMap(([key]) => inboxGroupRows(model, key));
+  }
+
+  // Counts always cover the whole group; only the list of finished tickets is cut.
+  function inboxGroupRows(model, key) {
+    return key === 'done' ? model.done.slice(0, INBOX_DONE_LIMIT) : model[key];
   }
 
   // Imperative Enter guard for a native form: a Hangul/CJK composition
@@ -3421,7 +3463,7 @@
     inboxView.count.textContent = state.board ? t('inbox.needsCount', { n: model.needs.length }) : '';
     clearNode(inboxView.filters);
     for (const [key, labelKey] of INBOX_FILTERS) {
-      const n = key === 'all' ? model.needs.length + model.working.length + model.done.length : model[key].length;
+      const n = key === 'all' ? INBOX_GROUPS.reduce((sum, [name]) => sum + model[name].length, 0) : model[key].length;
       inboxView.filters.appendChild(el('button', {
         type: 'button',
         class: 'inbox-filter-chip',
@@ -3434,7 +3476,8 @@
     }
     for (const [key, , emptyKey] of INBOX_GROUPS) {
       const group = inboxView.groups[key];
-      const shown = state.inboxFilter === 'all' || state.inboxFilter === key;
+      const shown = state.inboxFilter === key
+        || (state.inboxFilter === 'all' && !(key === 'waiting' && !model.waiting.length));
       group.section.hidden = !shown;
       group.count.textContent = String(model[key].length);
       clearNode(group.body);
@@ -3444,7 +3487,11 @@
       } else if (!model[key].length) {
         group.body.appendChild(el('p', { class: 'inbox-empty' }, t(emptyKey)));
       } else {
-        group.body.appendChild(el('ul', { class: 'inbox-list' }, model[key].map(buildInboxRow)));
+        const rows = inboxGroupRows(model, key);
+        group.body.appendChild(el('ul', { class: 'inbox-list' }, rows.map(buildInboxRow)));
+        if (rows.length < model[key].length) {
+          group.body.appendChild(el('p', { class: 'inbox-empty' }, t('inbox.moreOnBoard', { n: model[key].length - rows.length })));
+        }
       }
     }
     if (focusedId) {
@@ -3464,6 +3511,8 @@
       sub.push(liveEntry.paused ? t('common.pausedBadge') : t('issue.turnCount', { n: liveEntry.turn_count ?? 0 }));
       const total = liveEntry.tokens && liveEntry.tokens.total_tokens;
       if (total != null) sub.push(t('issue.tokensShort', { n: formatCompactNumber(total) }));
+    } else if (issue.attention && issue.attention.kind === 'blocked_dependency') {
+      sub.push(t('inbox.waitsFor', { ids: blockedByIds(issue).join(', ') }));
     } else if (issue.attention) {
       sub.push(issue.attention.label || t('board.attention'));
     }
@@ -4066,7 +4115,7 @@
     return form;
   }
 
-  function buildInboxActions(detail, col, liveEntry, readOnly) {
+  function buildInboxActions(detail, col, liveEntry, readOnly, { inDrawer = false } = {}) {
     const identifier = detail.identifier;
     const buttons = [];
     let feedbackForm = null;
@@ -4108,13 +4157,32 @@
           : inboxActionButton(t('issue.pause'), 'btn', () => runControlAction(api.pause, identifier, t('common.paused'))));
       }
     }
+    const wrapUp = () => {
+      const actions = el('div', { class: 'inbox-actions', role: 'group', 'aria-label': t('inbox.actionsLabel') }, buttons);
+      return feedbackForm ? [actions, feedbackForm] : [actions];
+    };
+    if (inDrawer) {
+      // The single-key shortcuts belong to the Inbox page.
+      for (const button of buttons) {
+        delete button.dataset.keys;
+        button.removeAttribute('aria-keyshortcuts');
+      }
+      buttons.push(el('button', {
+        type: 'button',
+        class: 'btn btn-ghost',
+        onClick: () => {
+          closeDrawer();
+          navigate(`inbox?id=${encodeURIComponent(identifier)}`);
+        },
+      }, t('drawer.openInInbox')));
+      return wrapUp();
+    }
     const boardButton = inboxActionButton(t('inbox.openOnBoard'), 'btn btn-ghost', async () => openIssueOnBoard(identifier));
     boardButton.dataset.inboxAction = 'open-board';
     boardButton.dataset.keys = 'b';
     boardButton.setAttribute('aria-keyshortcuts', 'b');
     buttons.push(boardButton);
-    const actions = el('div', { class: 'inbox-actions', role: 'group', 'aria-label': t('inbox.actionsLabel') }, buttons);
-    return feedbackForm ? [actions, feedbackForm] : [actions];
+    return wrapUp();
   }
 
   // A decision clears the ticket from "Needs your decision", so move the
@@ -7166,7 +7234,8 @@
     return isEditingFocused() || Boolean(document.querySelector('.card.dragging'));
   }
 
-  // Says on every page that this board runs the scripted `symphony demo` agent.
+  // Says on every page that this board runs the scripted `symphony demo` agent,
+  // and names the one thing worth trying next.
   function renderDemoNote(board) {
     let note = document.getElementById('demo-note');
     const isDemo = Boolean(board && board.board && board.board.demo);
@@ -7179,8 +7248,25 @@
       const view = document.getElementById('view');
       view.parentNode.insertBefore(note, view);
     }
-    const text = t('demo.note');
-    if (note.textContent !== text) note.textContent = text;
+    const waiting = (board.issues || []).find((issue) => isHumanReviewColumn((board.columns || []).find((c) => c.name === issue.state)));
+    const inBrowser = board.board.demo === 'browser';
+    const key = [window.i18n.lang, waiting ? waiting.identifier : ''].join('|');
+    if (note.dataset.key === key) return;
+    note.dataset.key = key;
+    clearNode(note);
+    note.appendChild(el('span', null, t(inBrowser ? 'demo.noteBrowser' : 'demo.note')));
+    note.appendChild(el('a', {
+      href: waiting ? `#/inbox?id=${encodeURIComponent(waiting.identifier)}` : '#/inbox',
+      // The Inbox may already be open at this address, on the phone's other pane.
+      onClick: (event) => {
+        if (state.route !== 'inbox' || !inboxView) return;
+        event.preventDefault();
+        setInboxMobilePane(waiting ? 'detail' : 'queue');
+        if (waiting) selectInboxIssue(waiting.identifier);
+        else inboxView.root.querySelector('.inbox-composer input').focus();
+      },
+    }, waiting ? t('demo.tryApprove', { id: waiting.identifier }) : t('demo.tryAdd')));
+    if (board.board.demo_home) note.appendChild(el('a', { class: 'demo-note-home', href: board.board.demo_home }, t('demo.home')));
   }
 
   async function pollBoard() {

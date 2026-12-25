@@ -12,14 +12,14 @@ AGY/Antigravity, Kiro, OpenCode, Pi, Prime Agent, 또는 Agent Client Protocol�
 쓰는 아무 에이전트)가 실행되며, 진행 상황은 터미널 TUI나 로컬 웹 보드에서
 확인합니다. 티켓은 기본적으로 저장소 안의 Markdown 파일이며 Linear와 Jira도 지원합니다.
 
-![Symphony 인박스 워크스페이스](docs/inbox-ui-screenshot.png)
+![Symphony 인박스 워크스페이스](docs/inbox-ui-screenshot.ko.png)
 
-![Symphony 웹 보드](docs/admin-ui-screenshot.png)
+![Symphony 웹 보드](docs/admin-ui-screenshot.ko.png)
 
 [OpenAI의 Symphony 레퍼런스 구현](https://github.com/openai/symphony)을 포크했습니다.
 전체 설명: **[docs/reference.md](docs/reference.md)**(영문).
 사이트: **[cskwork.github.io/oh-my-symphony](https://cskwork.github.io/oh-my-symphony/)** ·
-인터랙티브 데모: **[symphony-prototypes.vercel.app](https://symphony-prototypes.vercel.app/)**.
+설치 없이 브라우저에서 보는 웹 데모: **[cskwork.github.io/oh-my-symphony/demo](https://cskwork.github.io/oh-my-symphony/demo/?lang=ko)**.
 
 ## 왜 필요한가
 
@@ -90,14 +90,16 @@ python -m pip install -e .
 ## 에이전트 없이 써 보기
 
 ```bash
-symphony demo --lang ko       # 출력된 보드 주소 뒤에 ?lang=ko를 붙여 엽니다
+symphony demo --lang ko       # 출력된 보드 주소를 엽니다
 ```
 
 임시 폴더에 작은 예제 프로젝트를 만들고 티켓 네 개를 실행합니다. Claude나
 Codex 대신 정해진 스크립트를 따르는 에이전트가 작업하므로, 모델을 호출하지
 않고 계정도 필요하지 않습니다. 나머지는 실제로 동작합니다. 워크트리를 만들고,
 테스트를 실행하고, `verify:` 게이트가 잘못된 첫 시도를 돌려보내고, 브랜치를
-병합합니다. 티켓 하나는 인박스에서 사용자의 결정을 기다립니다. `--path DIR`을
+병합합니다. 티켓 하나는 인박스에서 사용자의 결정을 기다립니다. 터미널에는
+보드 주소와 티켓이 이동한 기록만 한 줄씩 나옵니다. 자세한 로그는 데모 폴더의
+`demo.log`에 남고, `--verbose`를 지정하면 터미널에 나옵니다. `--path DIR`을
 지정하면 폴더를 유지하고, `--tui`를 지정하면 터미널 보드도 엽니다.
 
 ## 5분 빠른 시작
@@ -187,7 +189,7 @@ symphony service start ./WORKFLOW.md   # 또는 백그라운드 서비스; 보�
 
 | 명령 | 하는 일 |
 |------|---------|
-| `symphony demo [--path DIR] [--port N] [--lang en\|ko] [--tui]` | 스크립트 에이전트로 실행하는 예제 프로젝트 (모델 호출 없음) |
+| `symphony demo [--path DIR] [--port N] [--lang en\|ko] [--tui] [--verbose]` | 스크립트 에이전트로 실행하는 예제 프로젝트 (모델 호출 없음) |
 | `symphony project create\|add\|list\|start\|stop\|status\|remove` | 프로젝트 서비스 등록·실행 (`--with-skill`은 운영자 skill 복사) |
 | `symphony hub` | 멀티 프로젝트 허브 (기본 `127.0.0.1:8787`) |
 | `symphony doctor [WORKFLOW] [--run-verify]` | `WORKFLOW.md` 사전 점검 |

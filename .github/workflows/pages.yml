@@ -24,10 +24,14 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v6
 
+      # Landing page from docs/ plus the practice board from this checkout.
+      - name: Build site
+        run: python3 scripts/build_site.py dist/site
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: docs
+          path: dist/site
 
   deploy:
     needs: build

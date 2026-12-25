@@ -82,24 +82,17 @@ async def test_reached_retry_and_rewind_caps_do_not_stop_current_work():
     assert issue.id in orch._running and not orch._turn_budget_exhausted
 
 
-async def test_budget_read_does_not_double_count_a_worker_finishing_during_history_read():
-    import asyncio
-    import threading
-    orch, cfg, issue = setup_budget()
-    entry = _install_running_entry(orch, issue)
-    entry.turn_count = 2
-    orch._issue_debug[issue.id] = _IssueDebug(completed_turn_count=4)
-    started, release = threading.Event(), threading.Event()
-    def history(*args, **kwargs):
-        started.set()
-        assert release.wait(5)
-        return [SimpleNamespace(state="Done")]
-    orch._run_registry = SimpleNamespace(recent_runs=history)
-    task = asyncio.create_task(orch.issue_budget_snapshot(issue))
-    assert await asyncio.to_thread(started.wait, 5)
-    orch._running.pop(issue.id)
-    orch._issue_debug[issue.id].completed_turn_count += entry.turn_count
-    release.set()
-    rows = {row["name"]: row for row in (await task)["items"]}
-    assert rows["total_turns"]["used"] == 6
-    assert rows["reopens"]["used"] is None
+async def test_opening_a_ticket_reads_the_real_run_registry(tmp_path):
+    """SQLite refuses a connection from another thread, so this read used to
+    fail on every opened ticket and mark the board's health as degraded."""
+    from symphony.orchestrator.run_registry import RunRegistry
+
+    orch, _cfg, issue = setup_budget()
+    orch._run_registry = RunRegistry(tmp_path / "runs.sqlite3")
+    try:
+        result = await orch.issue_budget_snapshot(issue)
+    finally:
+        orch._run_registry.close()
+    rows = {row["name"]: row for row in result["items"]}
+    assert rows["reopens"]["used"] == 0
+    assert orch._registry_error_count == 0 and orch._last_registry_error is None

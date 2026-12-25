@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -84,6 +85,13 @@ def cmd_create(args: argparse.Namespace) -> int:
         with_skill=args.with_skill,
     )
     print(f"created project {project.id} at {project.git_repo} ({project.host}:{project.port})")
+    print(
+        "next:\n"
+        f"  cd {shlex.quote(str(project.git_repo))}\n"
+        '  symphony board new TASK-1 "Describe the first task"\n'
+        "  symphony doctor\n"
+        "  symphony service start"
+    )
     return 0
 
 

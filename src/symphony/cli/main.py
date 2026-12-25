@@ -20,6 +20,7 @@ import argparse
 import asyncio
 import signal
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from .. import __version__
@@ -182,7 +183,9 @@ def _startup_preflight_failures(cfg) -> list[str]:
     return failures
 
 
-async def _run(args: argparse.Namespace) -> int:
+async def _run(
+    args: argparse.Namespace, *, on_board_ready: Callable[[str], None] | None = None
+) -> int:
     log = configure_logging(args.log_level)
 
     workflow_path = resolve_workflow_path(args.workflow)
@@ -312,10 +315,11 @@ async def _run(args: argparse.Namespace) -> int:
             progress_writer.set_server_port(bound)
             await progress_writer.on_change()
         log.info("http_extension_active", host=args.host, port=bound)
-        print(
-            f"symphony: board ready at http://{args.host}:{bound}",
-            file=sys.stderr,
-        )
+        board_url = f"http://{args.host}:{bound}"
+        if on_board_ready is not None:
+            on_board_ready(board_url)
+        else:
+            print(f"symphony: board ready at {board_url}", file=sys.stderr)
     else:
         # Surfaces the silent-no-HTTP case so the operator immediately sees
         # why the admin UI / API consumers can't reach this instance.

@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from symphony import runtime_safety
+from symphony.cli.demo import moved_lines, ticket_states
 from symphony.demo import is_demo_board
 from symphony.demo.project import DemoError, open_or_create
 from symphony.demo.scenario import plan_turn
@@ -46,6 +47,15 @@ def test_a_failed_gate_gets_the_real_fix_once() -> None:
     assert fixed is not None and "## Fix" in fixed.sections
     broken = {p for p, text in SPECS["DEMO-2"].first_try.items()}
     assert all(first.files[p] != fixed.files[p] for p in broken)
+
+
+def test_second_review_says_what_happened_to_the_comment() -> None:
+    first = plan_turn("DEMO-3", "t", "Document", "", "ko")
+    again = plan_turn("DEMO-3", "t", "Document", "## Review feedback\n\n7일\n", "ko")
+    assert first is not None and again is not None
+    assert "작성하신 의견을 티켓에 저장했습니다" not in first.sections
+    assert "작성하신 의견을 티켓에 저장했습니다" in again.sections
+    assert "30일" in again.sections
 
 
 def test_review_feedback_is_recorded_per_round() -> None:
@@ -119,6 +129,27 @@ def test_refuses_the_source_checkout_however_it_is_spelled(
     assert open_or_create(tmp_path / "Source-demo", "en")[1]
 
 
+# -- the terminal -------------------------------------------------------------
+
+
+def test_terminal_names_moved_tickets_and_repeats_the_address_for_a_decision(
+    tmp_path: Path,
+) -> None:
+    before = {"DEMO-1": ("Todo", "Search"), "DEMO-3": ("Document", "Trash")}
+    now = {
+        "DEMO-1": ("Todo", "Search"),
+        "DEMO-3": ("Human Review", "Trash"),
+        "TASK-1": ("Todo", "Mine"),
+    }
+    lines = moved_lines(before, now, "http://x/?lang=ko", "ko")
+    assert lines[0] == "  DEMO-3  Document -> Human Review  Trash"
+    assert lines[1].endswith("http://x/?lang=ko") and len(lines) == 2
+    workflow, _ = open_or_create(tmp_path / "d", "en")
+    board = workflow.parent / "kanban"
+    (board / "BROKEN.md").write_text("---\nstate: [", encoding="utf-8")
+    assert ticket_states(board)["DEMO-1"] == ("Todo", SPECS["DEMO-1"].title["en"])
+
+
 # -- one real run -------------------------------------------------------------
 
 
@@ -145,7 +176,7 @@ def test_demo_runs_every_ticket_and_approval_merges(tmp_path: Path) -> None:
     env.pop("SYMPHONY_API_TOKEN", None)
     with log.open("w", encoding="utf-8") as out:
         process = subprocess.Popen(
-            [sys.executable, "-m", "symphony.cli.main", "demo", "--path", str(tmp_path / "d")],
+            [sys.executable, "-m", "symphony.cli.main", "demo", "--lang", "ko", "--path", str(tmp_path / "d")],
             stdout=out,
             stderr=subprocess.STDOUT,
             stdin=subprocess.DEVNULL,
@@ -156,7 +187,7 @@ def test_demo_runs_every_ticket_and_approval_merges(tmp_path: Path) -> None:
         match = None
         while match is None and time.monotonic() < deadline:
             assert process.poll() is None, log.read_text(encoding="utf-8")
-            match = re.search(r"board ready at (\S+)", log.read_text(encoding="utf-8"))
+            match = re.search(r"보드 주소: (\S+)/\?lang=ko", log.read_text(encoding="utf-8"))
             time.sleep(0.2)
         assert match, log.read_text(encoding="utf-8")
         base = match[1]
@@ -168,7 +199,7 @@ def test_demo_runs_every_ticket_and_approval_merges(tmp_path: Path) -> None:
         assert shipped["checks"][0]["passed"] and shipped["checks"][0]["failed_before"] == 1
         assert shipped["changes"]["merged"] and shipped["changes"]["files"]
         pending = _get(f"{base}/api/v1/issues/DEMO-3/review")
-        assert "30 days" in pending["handoff"]
+        assert "30일" in pending["handoff"]
         assert pending["changes"]["merged"] is False
 
         request = urllib.request.Request(
@@ -183,6 +214,15 @@ def test_demo_runs_every_ticket_and_approval_merges(tmp_path: Path) -> None:
         assert _wait_for_states(base, done) == done
         assert (tmp_path / "d" / "project" / "notes" / "trash.py").is_file()
         assert _get(f"{base}/api/v1/stats?days=7")["totals"]["done"] == 4
+        # Opening a ticket used to break the registry read behind it.
+        _get(f"{base}/api/v1/issues/DEMO-3")
+        assert _get(f"{base}/api/v1/health")["degraded_reasons"] == []
+        # The screen stays readable; the details are in the file it names.
+        screen = log.read_text(encoding="utf-8")
+        assert "level=" not in screen and "Unknown child process" not in screen
+        assert len(screen.splitlines()) < 50
+        full = (tmp_path / "d" / "demo.log").read_text(encoding="utf-8")
+        assert "level=INFO" in full and "level=ERROR" not in full
     finally:
         process.terminate()
         process.wait(timeout=30)

@@ -1698,7 +1698,7 @@ async def test_inbox_command_palette_and_mobile_drilldown_e2e(tmp_path: Path) ->
                 assert await chips.nth(1).get_attribute("aria-pressed") == "true"
                 assert await page.locator("section.inbox-group:not([hidden])").count() == 1
                 await chips.nth(0).click()
-                assert await page.locator("section.inbox-group:not([hidden])").count() == 3
+                assert await page.locator("section.inbox-group:not([hidden])").count() == 4
 
                 await page.locator('.inbox-row[data-issue-id="INBOX-REV1"]').click()
                 await page.locator(".inbox-canvas-title", has_text="Review feedback target").wait_for()

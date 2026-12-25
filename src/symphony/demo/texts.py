@@ -267,6 +267,10 @@ TEXTS: dict[str, dict[str, Any]] = {
             "## Feedback Recorded\n\nYour note was saved to `docs/{id}/work/review-{n}.md`. The demo "
             "agent follows a fixed script and does not change the code from it. A real agent would.\n"
         ),
+        "feedback_seen": (
+            "Your comment is saved with the ticket. This scripted demo agent did not "
+            "change the code, so the question is the same."
+        ),
         "verify_steps": ("Running the test suite", "Saving the test output"),
         "verify": (
             "## Security Audit\n\nNot audited. This is a scripted change to a local sample.\n\n"
@@ -281,7 +285,7 @@ TEXTS: dict[str, dict[str, Any]] = {
             "## Wiki Updates\n\n- `docs/changes/{id}.md`\n\n"
             "## As-Is -> To-Be Report\n\n{title}: built, tested, and ready to merge.\n"
         ),
-        "review": "\n## Human Review\n\n### Intervention Required\n\n{question}\n\nApprove to merge the branch, or request changes to send it back.\n",
+        "review": "\n## Human Review\n\n### Intervention Required\n\n{question}\n\nApprove to merge the work, or request changes to send it back to the agent.\n",
         "change_note": "# {id}: {title}\n\nTest output: `docs/{id}/qa/unittest.log`\n",
         "custom_steps": ("Reading your request", "Saving it to the branch"),
         "custom_summary": (
@@ -312,6 +316,10 @@ TEXTS: dict[str, dict[str, Any]] = {
             "## Feedback Recorded\n\n작성하신 의견을 `docs/{id}/work/review-{n}.md`에 저장했습니다. 데모 에이전트는 "
             "정해진 스크립트만 따르기 때문에 의견대로 코드를 고치지 않습니다. 실제 에이전트라면 코드를 수정합니다.\n"
         ),
+        "feedback_seen": (
+            "작성하신 의견을 티켓에 저장했습니다. 데모 에이전트는 정해진 스크립트만 따르기 때문에 "
+            "코드를 고치지 않았습니다. 그래서 질문은 그대로입니다."
+        ),
         "verify_steps": ("전체 테스트를 실행하고 있습니다", "테스트 결과를 저장하고 있습니다"),
         "verify": (
             "## Security Audit\n\n보안 점검을 수행하지 않았습니다. 로컬 예제 코드에 적용한 스크립트 변경입니다.\n\n"
@@ -326,7 +334,7 @@ TEXTS: dict[str, dict[str, Any]] = {
             "## Wiki Updates\n\n- `docs/changes/{id}.md`\n\n"
             "## As-Is -> To-Be Report\n\n{title}: 구현과 테스트를 마쳤고 병합할 수 있습니다.\n"
         ),
-        "review": "\n## Human Review\n\n### Intervention Required\n\n{question}\n\n승인하면 브랜치를 병합하고, 수정을 요청하면 작업을 다시 시작합니다.\n",
+        "review": "\n## Human Review\n\n### Intervention Required\n\n{question}\n\n승인하면 변경 내용을 합치고, 변경을 요청하면 에이전트가 다시 작업합니다.\n",
         "change_note": "# {id}: {title}\n\n테스트 결과: `docs/{id}/qa/unittest.log`\n",
         "custom_steps": ("요청을 읽고 있습니다", "요청을 브랜치에 저장하고 있습니다"),
         "custom_summary": (
@@ -339,5 +347,26 @@ TEXTS: dict[str, dict[str, Any]] = {
         "failed": "명령의 종료 코드는 {code}입니다.",
         "turn_done": "{id} 티켓을 {state} 단계로 옮겼습니다.",
         "nothing": "{state} 단계의 {id} 티켓에는 정해진 작업이 없습니다.",
+    },
+}
+
+
+# What `symphony demo` prints in the terminal.
+CONSOLE: dict[str, dict[str, str]] = {
+    "en": {
+        "created": "Symphony demo: created a sample project in {root}",
+        "reopened": "Symphony demo: reopened {root}",
+        "ready": "\n  Board ready at {url}\n",
+        "log": "Full log: {path}",
+        "stop": "The agent follows a script and calls no model. Press Ctrl-C to stop, then delete the folder.\n",
+        "review": "{id} waits for your decision: {url}",
+    },
+    "ko": {
+        "created": "Symphony 데모: 예제 프로젝트를 만들었습니다. {root}",
+        "reopened": "Symphony 데모: 기존 예제 프로젝트를 다시 열었습니다. {root}",
+        "ready": "\n  보드 주소: {url}\n",
+        "log": "전체 로그: {path}",
+        "stop": "에이전트는 정해진 스크립트를 따르며 모델을 호출하지 않습니다. Ctrl-C로 종료한 뒤 폴더를 삭제하면 됩니다.\n",
+        "review": "{id} 티켓이 결정을 기다리고 있습니다: {url}",
     },
 }
