@@ -42,7 +42,10 @@ def run_turn(workspace: Path, say: Callable[[str], None], lang: str) -> str:
     """Do one scripted turn in *workspace* and return the closing message."""
     identifier = workspace.name
     board = (workspace / "kanban").resolve()
-    front, body = parse_ticket_file(board / f"{identifier}.md")
+    ticket_path = board / f"{identifier}.md"
+    if not ticket_path.is_file():
+        return TEXTS[lang]["chat_unavailable"]
+    front, body = parse_ticket_file(ticket_path)
     state = str(front.get("state") or "")
     turn = plan_turn(identifier, str(front.get("title") or ""), state, body, lang)
     if turn is None:

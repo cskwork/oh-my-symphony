@@ -2037,6 +2037,33 @@ def _terminal_agent_message(payload: dict[str, Any]) -> str:
     return ""
 
 
+def _summarize_acp_frame(
+    payload: dict[str, Any],
+) -> list[tuple[str, str, dict[str, Any]]] | None:
+    """Normalized ACP backend frames -> safe chat deltas or tool activity.
+
+    Returns ``None`` when the payload is not a known ACP frame so callers can
+    fall back to raw event summarization for other custom adapters.
+    """
+    kind = payload.get("type")
+    if kind == "agent_delta":
+        text = payload.get("text")
+        return [("agent_delta", text, {})] if isinstance(text, str) and text else []
+    if kind in {"agent_thought", "usage"}:
+        # Keep private reasoning and telemetry out of the visible transcript.
+        return []
+    if kind in {"tool_call", "tool_call_update"}:
+        label = str(payload.get("kind") or "tool")
+        title = str(payload.get("title") or "").strip()
+        status = str(payload.get("status") or "").strip()
+        parts = [p for p in (title, status) if p]
+        if not parts:
+            return []
+        detail = _preview(" · ".join(parts), _TOOL_PREVIEW_CHARS)
+        return [("tool_activity", label, {"detail": detail})]
+    return None
+
+
 def _summarize_frame(
     agent_kind: str, payload: dict[str, Any]
 ) -> list[tuple[str, str, dict[str, Any]]]:
@@ -2046,6 +2073,9 @@ def _summarize_frame(
         return _summarize_codex_frame(payload)
     if agent_kind in {"pi", "prime-agent"}:
         return _summarize_pi_frame(payload)
+    acp_frames = _summarize_acp_frame(payload)
+    if acp_frames is not None:
+        return acp_frames
     raw = _preview(json.dumps(payload, ensure_ascii=False), _RAW_PREVIEW_CHARS)
     return [("tool_activity", "event", {"detail": raw})] if raw != "{}" else []
 

@@ -76,6 +76,7 @@ async def test_confirm_done_serializes_and_runs_lifecycle_once(handoff):
     assert all(r["state"] == "Done" for r in results)
     assert stored(h).state == "Done"
     h.history.assert_awaited_once()
+    assert h.history.await_args.kwargs["state"] == "Done"
     h.merge.assert_awaited_once()
     h.hook.assert_awaited_once()
     h.remove.assert_awaited_once()

@@ -86,3 +86,26 @@ test('a reload keeps the board and broken saved data starts a fresh one', async 
   assert.equal((await open('ko', board.store).counts()).done, 2);
   assert.equal((await open('ko', new Map([['symphony.demo.v1', '{"old":1}']])).counts()).done, 1);
 });
+
+test('stats stays healthy when an unstarted ticket is moved directly to Done', async () => {
+  const board = open('en');
+  const { data: created } = await board.call('POST', '/issues', { title: 'Unrun done ticket' });
+  const patched = await board.call('PATCH', `/issues/${created.identifier}`, { state: 'Done' });
+  assert.equal(patched.status, 200);
+  const { status, data } = await board.call('GET', '/stats?days=30');
+  assert.equal(status, 200);
+  assert.equal(data.totals.done, 2);
+  assert.equal(Number.isFinite(data.cycle.avg_seconds), true);
+});
+
+test('review handoff returns empty string when a Human Review ticket has no handoff section', async () => {
+  const board = open('en');
+  const { data: created } = await board.call('POST', '/issues', {
+    title: 'Manual review ticket',
+    description: 'Plain body with no review marker.',
+    state: 'Human Review',
+  });
+  const { status, data } = await board.call('GET', `/issues/${created.identifier}/review`);
+  assert.equal(status, 200);
+  assert.equal(data.handoff, '');
+});

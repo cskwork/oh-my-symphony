@@ -206,7 +206,7 @@
     if (!ticket.turn) return null;
     const { key, start } = ticket.turn;
     const steps = copyOf(ticket, lang()).turns[key].steps;
-    const step = Math.min(steps.length - 1, Math.floor((Date.now() - start) / STEP_MS));
+    const step = Math.max(0, Math.min(steps.length - 1, Math.floor((Date.now() - start) / STEP_MS)));
     return {
       status: 'running',
       issue_id: ticket.id,
@@ -311,6 +311,17 @@
     };
   }
 
+  function handoffNote(body) {
+    const raw = String(body || '');
+    const matches = [...raw.matchAll(/^##\s+Human Review\s*$/gim)];
+    if (!matches.length) return '';
+    const last = matches[matches.length - 1];
+    const rest = raw.slice(last.index + last[0].length);
+    const next = rest.search(/^##\s/m);
+    const section = (next === -1 ? rest : rest.slice(0, next)).trim();
+    return section.replace(/^###\s+Intervention Required\s*\n+/i, '').trim();
+  }
+
   function review(ticket) {
     const copy = copyOf(ticket, lang());
     const done = Boolean(ticket.merged) && ticket.state === 'Done';
@@ -319,7 +330,7 @@
     return {
       identifier: ticket.id,
       // What the last turn asked, as the server reads it from the ticket.
-      handoff: ticket.state === 'Human Review' ? ticket.body[lang()].split('### Intervention Required').pop().trim() : '',
+      handoff: ticket.state === 'Human Review' ? handoffNote(ticket.body[lang()]) : '',
       checks: ticket.checks ? [{
         lane: 'in progress',
         command: 'python -m unittest discover -s tests',
@@ -412,7 +423,7 @@
       }),
       gates: { contract_failure: 0, reopen_budget: 0, backend_fallback: 0, rewinds: turns.filter((turn) => turn.key === 'fix').length, top_contract_misses: [] },
       by_agent: [{ agent: 'demo', total_tokens: 0, turns: turns.length, runs: runs.length }],
-      cycle: { done_tickets: done.length, avg_seconds: mean(done.filter((t) => t.merged).map((t) => t.merged - t.runs[t.runs.length - 1].start)) },
+      cycle: { done_tickets: done.length, avg_seconds: mean(done.filter((t) => t.merged && t.runs.length).map((t) => t.merged - t.runs[t.runs.length - 1].start)) },
       live: {
         running: db.tickets.filter((t) => t.turn).length,
         retrying: 0,

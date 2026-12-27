@@ -2823,7 +2823,7 @@
           reason.appendChild(renderMarkdown(review.handoff));
         }
         if (review.checks.length) {
-          checks.appendChild(buildInboxChecks(review.checks));
+          checks.appendChild(buildInboxChecks(review.checks, 'drawer-checks-title'));
           checks.hidden = false;
         }
       }).catch(() => { /* the general reason and the buttons stay usable */ });
@@ -3793,7 +3793,11 @@
     if (isBlockedState(detail.state)) {
       return attentionText ? `${t('inbox.nextBlocked')} ${attentionText}` : t('inbox.nextBlocked');
     }
-    if (isHumanReviewColumn(col)) return t('inbox.nextReview');
+    if (isHumanReviewColumn(col)) {
+      return liveEntry
+        ? (liveEntry.paused ? t('inbox.nextPaused') : t('inbox.nextWorking'))
+        : t('inbox.nextReview');
+    }
     if (!liveEntry && isDocumentState(detail.state)) return t('inbox.nextDocument');
     if (detail.attention && detail.attention.kind === 'blocked_dependency') {
       return t('inbox.nextDependencies', { ids: blockedByIds(detail).join(', ') });
@@ -3906,9 +3910,9 @@
     box.hidden = !box.firstChild; // an empty block would only add a gap
   }
 
-  function buildInboxChecks(checks) {
-    return el('section', { class: 'inbox-checks', 'aria-labelledby': 'inbox-checks-title' }, [
-      el('h2', { id: 'inbox-checks-title' }, t('inbox.checksTitle')),
+  function buildInboxChecks(checks, headingId = 'inbox-checks-title') {
+    return el('section', { class: 'inbox-checks', 'aria-labelledby': headingId }, [
+      el('h2', { id: headingId }, t('inbox.checksTitle')),
       el('ul', null, checks.map((check) => el('li', null, [
         buildStatusGlyph(check.passed ? 'done' : 'blocked'),
         el('div', { class: 'inbox-check-text' }, [
@@ -4052,7 +4056,7 @@
 
   // "Request changes" opens a short note form instead of moving at once; the
   // note (when given) is appended to the description for the next agent run.
-  function buildInboxFeedbackForm(detail, reworkState, toggleButton) {
+  function buildInboxFeedbackForm(detail, reworkState, toggleButton, { inDrawer = false } = {}) {
     const identifier = detail.identifier;
     const input = el('input', {
       class: 'input inbox-feedback-input',
@@ -4079,7 +4083,7 @@
     let wasImeEnter = () => false;
     form = el('form', {
       class: 'inbox-feedback',
-      id: `inbox-feedback-${identifier}`,
+      id: `${inDrawer ? 'drawer' : 'inbox'}-feedback-${identifier}`,
       hidden: true,
       onSubmit: async (e) => {
         e.preventDefault();
@@ -4131,6 +4135,7 @@
           approveButton.dataset.inboxAction = 'approve';
           approveButton.dataset.keys = 'a';
           approveButton.setAttribute('aria-keyshortcuts', 'a');
+          if (liveEntry) approveButton.disabled = true;
           buttons.push(approveButton);
         }
         if (reworkState && reworkState !== detail.state) {
@@ -4140,8 +4145,9 @@
             'data-inbox-action': 'request-changes',
             'data-keys': 'c',
             'aria-keyshortcuts': 'c',
+            disabled: Boolean(liveEntry),
           }, t('inbox.requestChanges'));
-          feedbackForm = buildInboxFeedbackForm(detail, reworkState, requestButton);
+          feedbackForm = buildInboxFeedbackForm(detail, reworkState, requestButton, { inDrawer });
           buttons.push(requestButton);
         }
       }
@@ -4465,7 +4471,7 @@
   function runStatusTone(status) {
     const value = String(status || '').toLowerCase();
     if (value === 'active' || value === 'reclaiming') return 'active';
-    if (value === 'normal' || value === 'completed' || value === 'done') return 'ok';
+    if (value === 'normal' || value === 'completed' || value === 'done' || value === 'manual_confirm_done') return 'ok';
     if (value === 'cancelled' || value === 'paused' || value === 'manual_stop') return 'neutral';
     return value ? 'failed' : 'neutral';
   }
@@ -7067,6 +7073,7 @@
   }
 
   function buildBoardInfoCard(wf) {
+    const inBrowserDemo = Boolean(state.board && state.board.board && state.board.board.demo === 'browser');
     return el('div', { class: 'card-panel settings-card settings-card--utility' }, [
       settingsCardHeader(t('settings.boardInfo'), t('settings.boardInfoDescription')),
       el('div', { class: 'kv-grid' }, [
@@ -7075,7 +7082,9 @@
         kv(t('settings.trackerKind'), state.board ? state.board.board.tracker_kind : '—'),
         kv(t('settings.pollingInterval'), t('settings.milliseconds', { n: wf.polling_interval_ms })),
       ]),
-      el('a', { href: '/api/v1/state', target: '_blank', rel: 'noopener', class: 'link' }, t('settings.viewRawApiState')),
+      inBrowserDemo
+        ? null
+        : el('a', { href: '/api/v1/state', target: '_blank', rel: 'noopener', class: 'link' }, t('settings.viewRawApiState')),
     ]);
   }
 

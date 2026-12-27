@@ -2486,3 +2486,36 @@ async def test_commit_workspace_on_done_noops_with_excluded_only_wip_and_staged_
     assert _git(repo, "ls-tree", "-r", "--name-only", "HEAD", "nested/vendor/secret.txt").stdout == ""
     assert _git(repo, "ls-files", "--", "nested/vendor/secret.txt").stdout == ""
     assert secret.read_bytes() == b"excluded-only nested wip\n"
+
+
+@pytest.mark.skipif(not _HAS_GIT, reason="git CLI required")
+@pytest.mark.asyncio
+async def test_commit_workspace_on_done_serializes_concurrent_calls_on_same_workspace(
+    tmp_path, monkeypatch
+):
+    import asyncio
+
+    _git_id_env(monkeypatch, tmp_path)
+    repo = tmp_path / "ws"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "symphony/CONC-1")
+    (repo / "seed.txt").write_text("base\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "base commit")
+    base_sha = _git(repo, "rev-parse", "HEAD").stdout.strip()
+    _git(repo, "config", "symphony.basesha", base_sha)
+    (repo / "feature.txt").write_text("work\n", encoding="utf-8")
+
+    outcomes = await asyncio.gather(
+        commit_workspace_on_done(
+            repo, identifier="CONC-1", title="Concurrent test", state="Human Review"
+        ),
+        commit_workspace_on_done(
+            repo, identifier="CONC-1", title="Concurrent test", state="Done"
+        ),
+    )
+
+    assert all(outcome.durable for outcome in outcomes), outcomes
+    assert _git(repo, "rev-parse", "HEAD^").stdout.strip() == base_sha
+    assert _git(repo, "show", "HEAD:feature.txt").stdout == "work\n"
+

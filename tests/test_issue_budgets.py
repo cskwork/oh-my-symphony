@@ -96,3 +96,38 @@ async def test_opening_a_ticket_reads_the_real_run_registry(tmp_path):
     rows = {row["name"]: row for row in result["items"]}
     assert rows["reopens"]["used"] == 0
     assert orch._registry_error_count == 0 and orch._last_registry_error is None
+
+
+async def test_run_registry_recent_runs_is_safe_across_threads(tmp_path):
+    import asyncio
+    from symphony.orchestrator.run_registry import RunRegistry
+
+    orch, _cfg, issue = setup_budget()
+    registry = RunRegistry(tmp_path / "state.db")
+    try:
+        done_issue = replace(issue, state="Done")
+        for _ in range(2):
+            run_id = registry.acquire_run(
+                done_issue,
+                workspace_path=tmp_path / "ws",
+                attempt=None,
+                attempt_kind="initial",
+                agent_kind="codex",
+            )
+            assert run_id is not None
+            assert registry.complete_run(
+                issue_id=done_issue.id, run_id=run_id, status="normal"
+            )
+        threaded = await asyncio.to_thread(
+            registry.recent_runs, issue.id, limit=200, status="normal"
+        )
+        assert len(threaded) == 2
+        orch._run_registry = registry
+        result = await orch.issue_budget_snapshot(issue)
+        rows = {row["name"]: row for row in result["items"]}
+        assert orch._registry_error_count == 0
+        assert rows["reopens"]["used"] == 1
+        assert rows["reopens"]["remaining"] == 1
+        assert rows["reopens"]["status"] == "remaining"
+    finally:
+        registry.close()
