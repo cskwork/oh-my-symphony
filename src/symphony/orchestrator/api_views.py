@@ -428,8 +428,9 @@ async def issue_budget_snapshot(self: Orchestrator, issue: Issue) -> dict[str, A
     reopen_used = None
     registry = self._run_registry
     if registry is not None:
-        records = await asyncio.to_thread(
-            self._registry_guard,
+        # On the loop thread: the registry connection belongs to it, and SQLite
+        # refuses a connection from any other thread.
+        records = self._registry_guard(
             "budget_reopen_history",
             lambda: registry.recent_runs(issue.id, limit=200, status="normal"),
             None,
@@ -437,7 +438,6 @@ async def issue_budget_snapshot(self: Orchestrator, issue: Issue) -> dict[str, A
         # A full page may omit older runs. Never infer an exact count from it.
         if (
             records is not None and len(records) < 200
-            and self._running.get(issue.id) is entry
         ):
             prior_done = sum(
                 1 for record in records if _is_successful_terminal_state(record.state)

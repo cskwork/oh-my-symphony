@@ -20,7 +20,7 @@ work.
 Forked from [OpenAI's Symphony reference implementation](https://github.com/openai/symphony).
 Full details: **[docs/reference.md](docs/reference.md)**.
 Live site: **[cskwork.github.io/oh-my-symphony](https://cskwork.github.io/oh-my-symphony/)** ·
-Interactive demo: **[symphony-prototypes.vercel.app](https://symphony-prototypes.vercel.app/)**.
+Web demo in your browser, no install: **[cskwork.github.io/oh-my-symphony/demo](https://cskwork.github.io/oh-my-symphony/demo/)**.
 
 ## Why
 
@@ -99,8 +99,10 @@ This creates a small sample project in a temporary folder and runs four tickets
 through it. A scripted agent stands in for Claude or Codex, so no model is
 called and no account is needed. The rest is real: worktrees, tests, the
 `verify:` gate rejecting a broken first attempt, merge commits, and one ticket
-that waits for your decision in the Inbox. `--path DIR` keeps the folder,
-`--lang ko` writes the tickets in Korean, `--tui` adds the terminal board.
+that waits for your decision in the Inbox. The terminal prints the board address
+and one line per ticket move; the full log goes to `demo.log` in the demo folder,
+or to the terminal with `--verbose`. `--path DIR` keeps the folder, `--lang ko`
+shows the tickets and the board in Korean, `--tui` adds the terminal board.
 
 ## 5-minute quickstart
 
@@ -189,7 +191,7 @@ overwrites). **No agent CLI?** Run [`symphony demo`](#try-it-without-an-agent).
 
 | Command | What it does |
 |---------|--------------|
-| `symphony demo [--path DIR] [--port N] [--lang en\|ko] [--tui]` | Sample project with a scripted agent; no model calls |
+| `symphony demo [--path DIR] [--port N] [--lang en\|ko] [--tui] [--verbose]` | Sample project with a scripted agent; no model calls |
 | `symphony project create\|add\|list\|start\|stop\|status\|remove` | Register and run project services (`--with-skill` copies the operator skill) |
 | `symphony hub` | Multi-project hub (default `127.0.0.1:8787`) |
 | `symphony doctor [WORKFLOW] [--run-verify]` | Preflight checks for `WORKFLOW.md` |

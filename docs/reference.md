@@ -260,10 +260,17 @@ request as a file and stops in Human Review. It does not write code for them.
   same folder to continue. Without it the demo goes to a temporary folder. The
   command refuses folders that hold other files and folders inside the Symphony
   source checkout.
-- `--port N`, `--lang en|ko`, `--tui` do what they say. For the Korean
-  interface, add `?lang=ko` to the board address.
+- `--port N`, `--lang en|ko`, `--tui` do what they say. The printed address opens
+  the board in the chosen language.
+- The terminal shows the address and one line per ticket move. The full log goes
+  to `demo.log` in the demo folder, or to the terminal with `--verbose`.
 - `SYMPHONY_DEMO_STEP_SECONDS` (default `2`) sets the pause after each step.
 - Stop with `Ctrl-C`, then delete the folder.
+
+The [web demo](https://cskwork.github.io/oh-my-symphony/demo/) shows the same
+tickets without an install. `python scripts/build_site.py dist/site` builds it
+with the landing page: the board files come from this checkout, and
+`docs/demo/demo-api.js` answers their API calls inside the browser tab.
 
 ## Mock demo: no agent CLI required
 

@@ -58,8 +58,29 @@ test('counts keep a ticket out of Done while it waits for a person', () => {
     { identifier: 'C', state: 'In Progress' },
   ];
   const counts = rules.computeFactoryCounts({ columns, issues, live: { C: { paused: false } } });
-  assert.deepEqual({ ...counts }, { needsYou: 1, working: 1, active: 1, done: 1 });
-  assert.deepEqual({ ...rules.computeFactoryCounts(null) }, { needsYou: 0, working: 0, active: 0, done: 0 });
+  assert.deepEqual({ ...counts }, { needsYou: 1, working: 1, waiting: 0, done: 1 });
+  assert.deepEqual({ ...rules.computeFactoryCounts(null) }, { needsYou: 0, working: 0, waiting: 0, done: 0 });
+});
+
+test('only a ticket with a running agent counts as working', () => {
+  const issues = [
+    { identifier: 'A', state: 'Verify' },
+    { identifier: 'B', state: 'In Progress' },
+    { identifier: 'C', state: 'Todo' },
+    waiting('Verify'),
+  ];
+  const live = { A: { paused: false }, B: { paused: true } };
+  const counts = rules.computeFactoryCounts({ columns, issues: issues.map((issue, i) => ({ ...issue, identifier: 'ABCD'[i] })), live });
+  assert.deepEqual({ ...counts }, { needsYou: 0, working: 1, waiting: 3, done: 0 });
+  assert.equal(rules.inboxClassify(issues[2], col('Todo'), null).group, 'waiting');
+  assert.equal(rules.inboxClassify(issues[0], col('Verify'), live.A).group, 'working');
+});
+
+test('archived and cancelled tickets are not finished work', () => {
+  const parked = [...columns, { name: 'Archive', terminal: true }, { name: 'Cancelled', terminal: true }];
+  const issues = ['Done', 'Archive', 'Cancelled'].map((state) => ({ identifier: state, state }));
+  assert.equal(rules.computeFactoryCounts({ columns: parked, issues, live: {} }).done, 1);
+  assert.equal(rules.inboxClassify(issues[1], parked[5], null).group, 'archived');
 });
 
 test('approve and send back pick the right lanes', () => {

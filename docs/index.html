@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
-<meta name="description" content="oh-my-symphony — one terminal, one Kanban board, eight AI coding agents. Codex, Claude Code, Gemini, AGY/Antigravity, Kiro, OpenCode, Pi, and Prime Agent running in parallel git worktrees, watched live in a Jira-style TUI and web board." />
+<meta name="description" content="Write work as cards and several AI coding agents handle them at the same time. You look only at the cards that need a decision. Free and open source; works with Codex, Claude Code, Gemini, AGY/Antigravity, Kiro, OpenCode, Pi, and Prime Agent." />
 <meta name="theme-color" content="#0B0E14" />
 <meta name="color-scheme" content="dark" />
 
-<title>oh-my-symphony — One terminal. One Kanban board. Eight AI coding agents.</title>
+<title>oh-my-symphony: one board for several AI coding agents</title>
 
-<meta property="og:title" content="oh-my-symphony — multi-agent Kanban TUI" />
-<meta property="og:description" content="Codex · Claude Code · Gemini · AGY · Kiro · OpenCode · Pi · Prime Agent — pick per ticket, run in parallel, watch live." />
+<meta property="og:title" content="oh-my-symphony: one board for several AI coding agents" />
+<meta property="og:description" content="Write work as cards and AI coding agents do it in parallel. You decide only on the cards that need you." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://cskwork.github.io/oh-my-symphony/" />
-<meta property="og:image" content="https://cskwork.github.io/oh-my-symphony/tui-screenshot.svg" />
+<meta property="og:image" content="https://cskwork.github.io/oh-my-symphony/inbox-ui-screenshot.png" />
 <meta name="twitter:card" content="summary_large_image" />
 
 <link rel="preconnect" href="https://fonts.googleapis.com" referrerpolicy="no-referrer" />
@@ -41,10 +41,11 @@
       <span class="brand__version">v0.30.3</span>
     </a>
     <div class="site-nav__links">
+      <a href="#why" data-i18n="nav.why" class="nav-link">why</a>
       <a href="#features" data-i18n="nav.features" class="nav-link">features</a>
       <a href="#quickstart" data-i18n="nav.quickstart" class="nav-link">quickstart</a>
       <a href="#agents" data-i18n="nav.agents" class="nav-link">agents</a>
-      <a href="https://symphony-prototypes.vercel.app/" data-i18n="nav.demo" class="nav-link">live demo</a>
+      <a href="demo/" data-demo-link data-i18n="nav.demo" class="nav-link">web demo</a>
       <a href="https://github.com/cskwork/oh-my-symphony" class="nav-link nav-link--sm">github</a>
       <button id="lang-toggle" type="button" lang="ko" aria-label="한국어로 전환" class="lang-toggle">한국어</button>
       <a href="#quickstart" data-i18n="nav.cta" class="btn btn--primary btn--nav">Get Started →</a>
@@ -53,6 +54,14 @@
 </nav>
 
 <main id="top" tabindex="-1">
+
+<!-- The header has no room for these links on a phone. -->
+<nav class="page-nav" aria-label="On this page" data-i18n-label="nav.page">
+  <a href="#why" data-i18n="nav.why">why</a>
+  <a href="#quickstart" data-i18n="nav.quickstart">quickstart</a>
+  <a href="#agents" data-i18n="nav.agents">agents</a>
+  <a href="demo/" data-demo-link data-i18n="nav.demo">web demo</a>
+</nav>
 
 <!-- =========================================================
   Hero
@@ -68,19 +77,13 @@
         <span class="cursor-blink"></span>
       </div>
 
-      <h1 data-i18n="hero.h1" class="hero__title">One terminal.<br />One Kanban board.<br /><span class="accent">Eight AI coding agents.</span></h1>
+      <h1 data-i18n="hero.h1" class="hero__title">Write the work as cards.<br /><span class="accent">AI coding agents</span><br />do it in parallel.</h1>
 
       <p data-i18n="hero.sub" class="hero__sub">
-        <span class="agent">Codex</span> ·
-        <span class="agent">Claude&nbsp;Code</span> ·
-        <span class="agent">Gemini</span> ·
-        <span class="agent">AGY</span> ·
-        <span class="agent">Kiro</span> ·
-        <span class="agent">OpenCode</span> ·
-        <span class="agent">Pi</span> ·
-        <span class="agent">Prime&nbsp;Agent</span>
-        — pick per ticket, run in parallel inside isolated <span class="mono accent">git&nbsp;worktree</span>s,
-        watch live in a Jira-style TUI you never have to leave your terminal for.
+        Each agent works in its own copy of your project. You look only at the cards that need a decision, then approve or ask for changes.
+      </p>
+      <p data-i18n="hero.who" class="hero__who">
+        A free, open-source tool for developers and teams who use AI coding agents.
       </p>
 
       <div class="btn-row">
@@ -91,15 +94,18 @@
           <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
           <span data-i18n="hero.cta2">View on GitHub</span>
         </a>
-        <a href="https://symphony-prototypes.vercel.app/" class="btn btn--outline">
+        <a href="demo/" data-demo-link class="btn btn--outline">
           <span class="running-dot" aria-hidden="true"></span>
-          <span data-i18n="hero.cta3">Live Web Demo</span>
+          <span data-i18n="hero.cta3">See it without installing</span>
         </a>
       </div>
+      <p data-i18n="hero.agents" class="hero__agents">
+        Works with <span class="agent">Codex</span> · <span class="agent">Claude&nbsp;Code</span> · <span class="agent">Gemini</span> · <span class="agent">AGY</span> · <span class="agent">Kiro</span> · <span class="agent">OpenCode</span> · <span class="agent">Pi</span> · <span class="agent">Prime&nbsp;Agent</span>
+      </p>
     </div>
 
     <!-- Live Kanban screenshot card -->
-    <div class="terminal-card terminal-card--hero">
+    <div class="terminal-card terminal-card--hero only-wide">
       <div class="terminal-bar">
         <span class="term-dot term-dot--red" aria-hidden="true"></span>
         <span class="term-dot term-dot--amber" aria-hidden="true"></span>
@@ -116,47 +122,128 @@
       </div>
     </div>
 
-    <p data-i18n="hero.caption" class="hero__caption">
-      <span class="accent">›</span> columns are your tracker's states · cards show active agent, turn count, last event, accumulated tokens · ● running, ↻ retry queued, ✓ done.
+    <p data-i18n="hero.caption" class="hero__caption only-wide">
+      The board in the terminal. Each card shows its agent, turn count, last event, and tokens used. ● is running, ↻ waits to retry, ✓ is done.
     </p>
+
+    <figure class="phone-shot only-narrow">
+      <img data-shot-base="phone-inbox" src="phone-inbox.png" width="780" height="1240" data-i18n-alt="hero.phoneAlt" loading="eager" decoding="async"
+           alt="A card in the web board's Inbox. The agent asks whether 30 days is the right limit. Approve and Request changes buttons follow, with the passed check below." />
+      <figcaption data-i18n="hero.phone">A card that waits for your decision, on the web board.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- =========================================================
+  Why
+========================================================== -->
+<section id="why" class="section section--alt">
+  <div class="container section__body">
+    <div class="section-head">
+      <h2 class="section-title">
+        <span class="accent" aria-hidden="true">&gt;</span> <span data-i18n="why.title">Why use it?</span>
+      </h2>
+      <p data-i18n="why.sub" class="section-sub">
+        With several AI coding agents you end up with several terminal windows, agents that overwrite each other's files, and no clear view of who does what. Symphony gives every card its own workspace and shows the progress on one board.
+      </p>
+    </div>
+
+    <table class="compare stack" aria-labelledby="compare-title">
+      <caption id="compare-title" data-i18n="cmp.title">How it differs</caption>
+      <thead>
+        <tr>
+          <td></td>
+          <th scope="col" data-i18n="cmp.c1">Terminals by hand</th>
+          <th scope="col" data-i18n="cmp.c2">OpenAI Symphony (the original)</th>
+          <th scope="col" data-i18n="cmp.c3">oh-my-symphony</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" data-i18n="cmp.r1">List of work</th>
+          <td data-i18n="cmp.r1c1">You keep your own list</td>
+          <td data-i18n="cmp.r1c2">An outside tracker: Linear, GitHub Issues, Jira, and others</td>
+          <td data-i18n="cmp.r1c3">Markdown cards in your repository. Linear and Jira also work</td>
+        </tr>
+        <tr>
+          <th scope="row" data-i18n="cmp.r2">Agents</th>
+          <td data-i18n="cmp.r2c1">One per window</td>
+          <td data-i18n="cmp.r2c2">Codex</td>
+          <td data-i18n="cmp.r2c3">Eight, including Codex, Claude Code, and Gemini. Pick one per card</td>
+        </tr>
+        <tr>
+          <th scope="row" data-i18n="cmp.r3">File conflicts</th>
+          <td data-i18n="cmp.r3c1">Agents in one folder can overwrite each other</td>
+          <td data-i18n="cmp.r3c2">A separate workspace per card</td>
+          <td data-i18n="cmp.r3c3">A separate workspace per card, merged when the card is done</td>
+        </tr>
+        <tr>
+          <th scope="row" data-i18n="cmp.r4">Checking and approving</th>
+          <td data-i18n="cmp.r4c1">You look through every window</td>
+          <td data-i18n="cmp.r4c2">You watch a status page and review in the outside tracker</td>
+          <td data-i18n="cmp.r4c3">You watch and approve on one board, in the terminal or the browser</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note" data-i18n="cmp.source">The original is described as in the <a class="text-link" href="https://github.com/openai/symphony">openai/symphony</a> README of December 2026.</p>
+
+    <h3 class="sub-title" data-i18n="role.title">Who does what</h3>
+    <ol class="roles">
+      <li>
+        <h4 data-i18n="role.a.h">You ask</h4>
+        <p data-i18n="role.a.b">Write what you need in one line and it becomes a card. After a developer has set it up once, planners can do this in the browser too.</p>
+      </li>
+      <li>
+        <h4 data-i18n="role.b.h">Agents work</h4>
+        <p data-i18n="role.b.b">Each agent takes a card, writes the code, runs the tests, and records what changed. Several cards move at the same time.</p>
+      </li>
+      <li>
+        <h4 data-i18n="role.c.h">You decide</h4>
+        <p data-i18n="role.c.b">Only a card that needs a person stops and waits. Read the question and the test results, then approve or ask for changes.</p>
+      </li>
+    </ol>
   </div>
 </section>
 
 <!-- =========================================================
   Web workspace showcase
 ========================================================== -->
-<section id="web-ui" class="section section--alt">
+<section id="web-ui" class="section">
   <div class="container section__body split split--2-3">
 
     <div>
       <div class="section-head">
         <h2 class="section-title">
-          <span class="accent" aria-hidden="true">&gt;</span> <span data-i18n="web.title">Web workspace</span>
+          <span class="accent" aria-hidden="true">&gt;</span> <span data-i18n="web.title">The web board</span>
         </h2>
         <p data-i18n="web.sub" class="section-sub">
-          The same board in your browser. Decide in the Inbox, operate in the Kanban, and keep the TUI for the terminal.
+          The same board in your browser. Cards that wait for your decision are at the top of the Inbox.
         </p>
       </div>
 
       <ul class="bullets">
         <li>
           <span class="bullets__mark" aria-hidden="true">›</span>
-          <span data-i18n="web.b1">Dedicated <code>#/inbox</code> decision queue with colored inline diff and IME-safe review feedback.</span>
+          <span data-i18n="web.b1">One screen shows why a card needs you, which checks passed, and which files changed.</span>
         </li>
         <li>
           <span class="bullets__mark" aria-hidden="true">›</span>
-          <span data-i18n="web.b2"><code>Search… ⌘K</code> Command Palette plus <code>a</code>/<code>c</code>/<code>d</code>/<code>b</code> single-key triage shortcuts.</span>
+          <span data-i18n="web.b2">Approve, and the change is merged. Ask for changes, and the agent works on it again with your comment.</span>
         </li>
         <li>
           <span class="bullets__mark" aria-hidden="true">›</span>
-          <span data-i18n="web.b3">Full-width mobile bottom bar and <code>More</code> sheet with 44px+ targets, light and dark themes, and EN/KO parity.</span>
+          <span data-i18n="web.b3">It fits phone screens, and comes in English and Korean, light and dark.</span>
+        </li>
+        <li>
+          <span class="bullets__mark" aria-hidden="true">›</span>
+          <span data-i18n="web.b4">You can review from the keyboard: <code>a</code> approves, <code>c</code> asks for changes, <code>d</code> shows the diff, <code>⌘K</code> searches.</span>
         </li>
       </ul>
 
-      <a href="https://symphony-prototypes.vercel.app/" data-i18n="web.try" class="cta-link">Try interactive web UI →</a>
+      <a href="demo/" data-demo-link data-i18n="web.try" class="cta-link">Try the web board now →</a>
     </div>
 
-    <div class="terminal-card">
+    <div class="terminal-card only-wide">
       <div class="terminal-bar">
         <span class="term-dot term-dot--red" aria-hidden="true"></span>
         <span class="term-dot term-dot--amber" aria-hidden="true"></span>
@@ -164,32 +251,50 @@
         <span id="web-ui-path" class="terminal-bar__title">127.0.0.1:9999/#/inbox</span>
         <div class="tablist" role="tablist" aria-label="Web workspace views">
           <button type="button" role="tab" id="web-tab-inbox" aria-selected="true" aria-controls="web-ui-panel"
-                  data-shot="inbox-ui-screenshot.png" data-path="127.0.0.1:9999/#/inbox"
-                  data-alt="Symphony web Inbox at #/inbox: a decision queue beside a ticket with a colored inline diff and review feedback box."
+                  data-shot-name="inbox-ui-screenshot" data-path="127.0.0.1:9999/#/inbox"
+                  data-alt-key="web.alt1"
                   class="web-tab tab">
-            <span data-i18n="web.tab1">Inbox Workspace</span>
+            <span data-i18n="web.tab1">Inbox</span>
           </button>
           <button type="button" role="tab" id="web-tab-board" aria-selected="false" aria-controls="web-ui-panel" tabindex="-1"
-                  data-shot="admin-ui-screenshot.png" data-path="127.0.0.1:9999/#/board"
-                  data-alt="Symphony web Kanban at #/board in Operate mode, with lanes of ticket cards and running indicators."
+                  data-shot-name="admin-ui-screenshot" data-path="127.0.0.1:9999/#/board"
+                  data-alt-key="web.alt2"
                   class="web-tab tab">
-            <span data-i18n="web.tab2">Kanban Board</span>
+            <span data-i18n="web.tab2">Board</span>
           </button>
         </div>
       </div>
       <div id="web-ui-panel" role="tabpanel" aria-labelledby="web-tab-inbox" class="terminal-card__media">
-        <img id="web-ui-shot" src="inbox-ui-screenshot.png" width="2880" height="1800" class="shot"
-             alt="Symphony web Inbox at #/inbox: a decision queue beside a ticket with a colored inline diff and review feedback box."
+        <img id="web-ui-shot" data-shot-base="inbox-ui-screenshot" data-i18n-alt="web.alt1" src="inbox-ui-screenshot.png" width="2880" height="1800" class="shot shot--web"
+             alt="The web board's Inbox: the list of cards beside a card that waits for approval, with its checks and changed files."
              loading="lazy" decoding="async" />
       </div>
     </div>
 
+    <figure class="phone-shot only-narrow">
+      <img data-shot-base="phone-list" data-i18n-alt="web.phoneAlt" src="phone-list.png" width="780" height="1240" loading="lazy" decoding="async"
+           alt="The Inbox list on a phone: one card needs a decision, two agents are working, one card is done." />
+      <figcaption data-i18n="web.phone">The Inbox on a phone, sorted by what needs you first.</figcaption>
+    </figure>
+
   </div>
 </section>
 
-<section class="section">
-  <div class="container section__body--note">
-    <p class="note" data-i18n="workflow.current">Default: approve the chat intent once, then Todo → In Progress → Verify → Document → Done runs automatically. Human Review is an exception. Deep: the request reaches Review → Done and unlocks separate Build → QA → Verify → Document tickets. The orchestrator owns the configured merge; release publication is separate.</p>
+<section id="flow" class="section section--alt">
+  <div class="container section__body">
+    <div class="section-head section-head--secondary">
+      <h2 class="section-title">
+        <span class="ok" aria-hidden="true">&gt;</span> <span data-i18n="flow.title">The path of a card</span>
+      </h2>
+    </div>
+    <ol class="flow">
+      <li><strong>Todo</strong><span data-i18n="flow.s1">Waiting to start</span></li>
+      <li><strong>In Progress</strong><span data-i18n="flow.s2">Code and tests</span></li>
+      <li><strong>Verify</strong><span data-i18n="flow.s3">Review and full test run</span></li>
+      <li><strong>Document</strong><span data-i18n="flow.s4">Record of the change</span></li>
+      <li><strong>Done</strong><span data-i18n="flow.s5">Merged</span></li>
+    </ol>
+    <p class="note" data-i18n="workflow.current">If a check fails, the card goes back to In Progress. A card that needs a person waits in Human Review. A longer setup with separate Build, QA, Verify, and Document cards is available. Publishing a release is never automatic.</p>
   </div>
 </section>
 
@@ -200,60 +305,54 @@
   <div class="container section__body">
     <div class="section-head section-head--secondary section-head--lg">
       <h2 class="section-title">
-        <span class="ok" aria-hidden="true">&gt;</span> <span data-i18n="feat.title">Why Symphony</span>
+        <span class="ok" aria-hidden="true">&gt;</span> <span data-i18n="feat.title">What you get</span>
       </h2>
       <p data-i18n="feat.sub" class="section-sub">
-        A file-first orchestrator fork with eight agents, a Jira-style TUI, a built-in web board, and local reliability guardrails.
+        The parts that keep several agents under control on your own computer.
       </p>
     </div>
 
     <div class="card-grid">
 
       <div class="feature-card terminal-card card">
-        <div class="card__label">[01] vendor</div>
-        <h3 data-i18n="feat.c1.h" class="card__title">No vendor lock-in</h3>
+        <h3 data-i18n="feat.c1.h" class="card__title">Change agents with one line</h3>
         <p data-i18n="feat.c1.b" class="card__body">
-          Swap Codex ↔ Claude Code ↔ Gemini ↔ AGY ↔ Kiro ↔ OpenCode ↔ Pi ↔ Prime Agent with one YAML line. New agents drop in behind a thin <code>AgentBackend</code> Protocol.
+          Set <code>agent.kind</code> to move between Codex, Claude Code, Gemini, AGY, Kiro, OpenCode, Pi, and Prime Agent. Nothing else in your project changes.
         </p>
       </div>
 
       <div class="feature-card terminal-card card">
-        <div class="card__label">[02] visibility</div>
-        <h3 data-i18n="feat.c2.h" class="card__title">Live progress</h3>
+        <h3 data-i18n="feat.c2.h" class="card__title">See what each agent is doing</h3>
         <p data-i18n="feat.c2.b" class="card__body">
-          Turn count, last event, accumulated tokens, and rate-limit headroom for every running card. No more "is it stuck or just thinking?" — and no SaaS dashboard to log into.
+          Every running card shows its turn count, last event, tokens used, and how much of the rate limit is left. You can tell a stuck agent from a busy one.
         </p>
       </div>
 
       <div class="feature-card terminal-card card">
-        <div class="card__label">[03] concurrency</div>
-        <h3 data-i18n="feat.c3.h" class="card__title">Parallel by default</h3>
+        <h3 data-i18n="feat.c3.h" class="card__title">No file conflicts while they work</h3>
         <p data-i18n="feat.c3.b" class="card__body">
-          Every ticket gets its own <code>git&nbsp;worktree</code> workspace. Agents can't step on each other. Headless mode mirrors progress to a Markdown file you can <code class="code--alt">tail&nbsp;-F</code>.
+          Every card gets its own <code>git&nbsp;worktree</code>, a separate working copy of the repository. Agents cannot edit each other's files.
         </p>
       </div>
 
       <div class="feature-card terminal-card card">
-        <div class="card__label">[04] zero-saas</div>
-        <h3 data-i18n="feat.c4.h" class="card__title">No SaaS, no API key to try</h3>
+        <h3 data-i18n="feat.c4.h" class="card__title">Your cards stay in your repository</h3>
         <p data-i18n="feat.c4.b" class="card__body">
-          File-based Markdown Kanban means tickets live in <code>git</code> next to your code. Linear and Jira are supported external trackers — you don't need either one.
+          Cards are Markdown files next to your code in <code>git</code>. There is no service to sign up for. You can connect Linear or Jira if you already use them.
         </p>
       </div>
 
       <div class="feature-card terminal-card card">
-        <div class="card__label">[05] reliability</div>
-        <h3 data-i18n="feat.c5.h" class="card__title">Crash-safe local state</h3>
+        <h3 data-i18n="feat.c5.h" class="card__title">Safe to restart</h3>
         <p data-i18n="feat.c5.b" class="card__body">
-          SQLite run leases block duplicate dispatch after restart, and issue flags keep retry, pause, and budget-exhausted state visible across process exit.
+          The run history is stored on your computer. After a restart the same card is not started twice, and paused, retrying, and over-budget cards keep their state.
         </p>
       </div>
 
       <div class="feature-card terminal-card card">
-        <div class="card__label">[06] tooling</div>
-        <h3 data-i18n="feat.c6.h" class="card__title">Operator-grade tooling</h3>
+        <h3 data-i18n="feat.c6.h" class="card__title">Checks and background running</h3>
         <p data-i18n="feat.c6.b" class="card__body">
-          <code>symphony&nbsp;doctor</code> catches common first-run failures. <code>symphony&nbsp;service</code> runs one managed background service per workflow. <code>/api/v1/health</code> reports runtime health.
+          <code>symphony&nbsp;doctor</code> finds setup problems before the first run. <code>symphony&nbsp;service</code> keeps the board running in the background.
         </p>
       </div>
 
@@ -264,155 +363,148 @@
 <!-- =========================================================
   Quickstart
 ========================================================== -->
-<section id="quickstart" class="section section--alt">
-  <div class="container section__body split split--1-1">
+<section id="quickstart" class="section">
+  <div class="container section__body">
+    <div class="section-head">
+      <h2 class="section-title">
+        <span class="accent" aria-hidden="true">&gt;</span> <span data-i18n="qs.title">Try it in 60 seconds</span>
+      </h2>
+      <p data-i18n="qs.sub" class="section-sub">
+        No account, API key, or agent is needed. You need Python 3.12+, Git, and <a class="text-link" href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>.
+      </p>
+    </div>
 
-    <div>
-      <div class="section-head">
-        <h2 class="section-title">
-          <span class="accent" aria-hidden="true">&gt;</span> <span data-i18n="qs.title">Try it in 60 seconds</span>
-        </h2>
-        <p data-i18n="qs.sub" class="section-sub">
-          Start with the file-board workflow, run doctor, then open the TUI or the web board. No agent yet? Run symphony demo for a sample project with a scripted agent and no model calls.
+    <div class="split split--1-1 try">
+      <div>
+        <h3 data-i18n="qs.s1.h" class="steps__title">Run the demo</h3>
+        <p data-i18n="qs.s1.b" class="steps__body">
+          Paste the two lines. A sample project appears and the terminal prints a board address. Open it and watch four cards move; one of them waits for your approval. No AI model is called.
         </p>
       </div>
-
-      <ol class="steps">
-        <li>
-          <span class="steps__num" aria-hidden="true">01</span>
-          <div>
-            <h3 data-i18n="qs.s1.h" class="steps__title">Install</h3>
-            <p data-i18n="qs.s1.b" class="steps__body">
-              Install the <code>symphony</code> CLI with <code>uv tool install</code> (Python 3.12+), then run <code>symphony project create</code> to get a <code>WORKFLOW.md</code>, <code>AGENTS.md</code>, and a file board.
-            </p>
-          </div>
-        </li>
-        <li>
-          <span class="steps__num" aria-hidden="true">02</span>
-          <div>
-            <h3 data-i18n="qs.s2.h" class="steps__title">Launch the TUI</h3>
-            <p data-i18n="qs.s2.b" class="steps__body">
-              Point Symphony at any <code>WORKFLOW.md</code>. Columns become Kanban lanes, cards become tickets.
-            </p>
-          </div>
-        </li>
-        <li>
-          <span class="steps__num" aria-hidden="true">03</span>
-          <div>
-            <h3 data-i18n="qs.s3.h" class="steps__title">Watch agents pick up tickets</h3>
-            <p data-i18n="qs.s3.b" class="steps__body">
-              Add a ticket; the configured agent claims it, runs in its own git worktree, and streams turn counts + tokens live.
-            </p>
-          </div>
-        </li>
-      </ol>
-    </div>
-
-    <div class="terminal-card">
-      <div class="terminal-bar">
-        <span class="term-dot term-dot--red" aria-hidden="true"></span>
-        <span class="term-dot term-dot--amber" aria-hidden="true"></span>
-        <span class="term-dot term-dot--green" aria-hidden="true"></span>
-        <span class="terminal-bar__title">~/code/your-project</span>
+      <div class="terminal-card">
+        <div class="terminal-bar">
+          <span class="term-dot term-dot--red" aria-hidden="true"></span>
+          <span class="term-dot term-dot--amber" aria-hidden="true"></span>
+          <span class="term-dot term-dot--green" aria-hidden="true"></span>
+          <span class="terminal-bar__title">~</span>
+          <button type="button" class="tab copy-btn" data-copy="cmd-try" data-i18n="qs.copy">Copy</button>
+        </div>
+        <pre class="term-pre term-pre--wrap"><code id="cmd-try">uv tool install git+https://github.com/cskwork/oh-my-symphony
+<span data-i18n="qs.demoCommand">symphony demo</span></code></pre>
       </div>
-      <pre class="term-pre" tabindex="0"><span class="muted"># 1. install the CLI</span>
-<span class="ok">$</span> uv tool install git+https://github.com/cskwork/oh-my-symphony
-
-<span class="muted"># 2. create a project (WORKFLOW.md + AGENTS.md + kanban/)</span>
-<span class="ok">$</span> symphony project create <span class="accent">"My App"</span>
-<span class="ok">$</span> cd my-app
-
-<span class="muted"># 3. preflight, then open the operator view</span>
-<span class="ok">$</span> symphony doctor <span class="accent">./WORKFLOW.md</span>
-<span class="ok">$</span> symphony tui <span class="accent">./WORKFLOW.md</span>        <span class="muted"># or symphony service start ./WORKFLOW.md</span><span class="cursor-blink" aria-hidden="true"></span></pre>
     </div>
 
+    <div class="split split--1-1 try">
+      <div>
+        <h3 data-i18n="qs.s2.h" class="steps__title">Use it on your project</h3>
+        <p data-i18n="qs.s2.b" class="steps__body">
+          Now you need an agent CLI such as Codex or Claude Code. These lines create a project, add the first card, check the setup, and start the board. If something is missing, <code>symphony doctor</code> says what to do.
+        </p>
+        <p data-i18n="qs.s2.c" class="steps__body">
+          The default agent is Codex. To use another one, change <code>agent.kind</code> in <code>WORKFLOW.md</code>. If you prefer the terminal, run <code>symphony tui</code> instead of the last line.
+        </p>
+      </div>
+      <div class="terminal-card">
+        <div class="terminal-bar">
+          <span class="term-dot term-dot--red" aria-hidden="true"></span>
+          <span class="term-dot term-dot--amber" aria-hidden="true"></span>
+          <span class="term-dot term-dot--green" aria-hidden="true"></span>
+          <span class="terminal-bar__title">~/code</span>
+          <button type="button" class="tab copy-btn" data-copy="cmd-use" data-i18n="qs.copy">Copy</button>
+        </div>
+        <pre class="term-pre term-pre--wrap"><code id="cmd-use">symphony project create "My App"
+cd my-app
+<span data-i18n="qs.ticketCommand">symphony board new TASK-1 "Fix the login error message"</span>
+symphony doctor
+symphony service start</code></pre>
+      </div>
+    </div>
   </div>
 </section>
 
 <!-- =========================================================
   Agent Matrix
 ========================================================== -->
-<section id="agents" class="section">
+<section id="agents" class="section section--alt">
   <div class="container section__body">
     <div class="section-head">
       <h2 class="section-title">
-        <span class="accent" aria-hidden="true">&gt;</span> <span data-i18n="am.title">Agent matrix</span>
+        <span class="accent" aria-hidden="true">&gt;</span> <span data-i18n="am.title">Which agent for what</span>
       </h2>
       <p data-i18n="am.sub" class="section-sub">
-        Each backend is a thin adapter over the agent's official CLI. Set <code>agent.kind</code> in your <code>WORKFLOW.md</code> — or mix backends per ticket.
+        Symphony runs each agent through its official command-line tool. Set one for the whole project with <code>agent.kind</code> in <code>WORKFLOW.md</code>, or a different one on a single card.
       </p>
     </div>
 
     <div class="terminal-card terminal-card--clip">
       <div class="table-scroll" tabindex="0" role="region" aria-labelledby="agents-caption">
-        <table class="matrix">
+        <table class="matrix stack">
           <caption id="agents-caption" class="visually-hidden">Agent matrix</caption>
           <thead>
             <tr>
               <th scope="col" data-i18n="am.th.agent">Agent</th>
-              <th scope="col" data-i18n="am.th.cli">CLI invocation</th>
-              <th scope="col" data-i18n="am.th.transport">Transport</th>
-              <th scope="col" data-i18n="am.th.resume">Resume</th>
               <th scope="col" data-i18n="am.th.bestfor">Best for</th>
+              <th scope="col" data-i18n="am.th.cli">Command it runs</th>
+              <th scope="col" data-i18n="am.th.resume">Resume</th>
+              <th scope="col" data-i18n="am.th.transport">How it connects</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <th scope="row" class="col-agent">Codex</th>
+              <td data-i18n="am.r1.bestfor" class="col-best">Long sessions in a large codebase. The agent the original Symphony uses</td>
               <td class="col-cli">codex app-server</td>
-              <td data-i18n="am.r1.transport" class="col-text">JSON-RPC stdio · multi-turn</td>
               <td data-i18n="am.r1.resume" class="col-resume">native</td>
-              <td data-i18n="am.r1.bestfor" class="col-best">Original Symphony agent · long codebase sessions</td>
+              <td data-i18n="am.r1.transport" class="col-text">JSON-RPC stdio · multi-turn</td>
             </tr>
             <tr>
               <th scope="row" class="col-agent">Claude Code</th>
+              <td data-i18n="am.r2.bestfor" class="col-best">Large changes across many files, and long planning</td>
               <td class="col-cli">claude -p --output-format stream-json</td>
-              <td data-i18n="am.r2.transport" class="col-text">NDJSON events · per-turn subprocess</td>
               <td class="col-resume">--resume</td>
-              <td data-i18n="am.r2.bestfor" class="col-best">Complex multi-file refactors · long planning</td>
+              <td data-i18n="am.r2.transport" class="col-text">NDJSON events · per-turn subprocess</td>
             </tr>
             <tr>
               <th scope="row" class="col-agent">Gemini</th>
+              <td data-i18n="am.r3.bestfor" class="col-best">Quick edits, and questions that need a lot of context at once</td>
               <td class="col-cli">gemini -p ""</td>
-              <td data-i18n="am.r3.transport" class="col-text">one-shot per turn · stdin → stdout</td>
               <td data-i18n="am.r3.resume" class="col-resume col-resume--muted">stateless</td>
-              <td data-i18n="am.r3.bestfor" class="col-best">Quick edits · large-context one-shots</td>
+              <td data-i18n="am.r3.transport" class="col-text">one-shot per turn · stdin → stdout</td>
             </tr>
             <tr>
               <th scope="row" class="col-agent">AGY / Antigravity</th>
+              <td data-i18n="am.r4.bestfor" class="col-best">Work with Google's Antigravity CLI</td>
               <td class="col-cli">agy --print "$(cat)"</td>
-              <td data-i18n="am.r4.transport" class="col-text">one-shot per turn · stdin → stdout</td>
               <td class="col-resume">--continue</td>
-              <td data-i18n="am.r4.bestfor" class="col-best">Forward path for Google Antigravity CLI runs</td>
+              <td data-i18n="am.r4.transport" class="col-text">one-shot per turn · stdin → stdout</td>
             </tr>
             <tr>
               <th scope="row" class="col-agent">Kiro</th>
+              <td data-i18n="am.r5.bestfor" class="col-best">Kiro without its editor, with an API key or CLI login</td>
               <td class="col-cli">kiro-cli chat --no-interactive --trust-all-tools "$(cat)"</td>
-              <td data-i18n="am.r5.transport" class="col-text">plain stdout · headless chat</td>
               <td class="col-resume">--resume</td>
-              <td data-i18n="am.r5.bestfor" class="col-best">Kiro headless workflows with API key or CLI login</td>
+              <td data-i18n="am.r5.transport" class="col-text">plain stdout · headless chat</td>
             </tr>
             <tr>
               <th scope="row" class="col-agent">OpenCode</th>
+              <td data-i18n="am.r6.bestfor" class="col-best">Switching between model providers in OpenCode</td>
               <td class="col-cli">opencode run --format json --auto</td>
-              <td data-i18n="am.r6.transport" class="col-text">JSON events · per-turn subprocess</td>
               <td class="col-resume">--session</td>
-              <td data-i18n="am.r6.bestfor" class="col-best">Provider-flexible automation through OpenCode's CLI</td>
+              <td data-i18n="am.r6.transport" class="col-text">JSON events · per-turn subprocess</td>
             </tr>
             <tr>
               <th scope="row" class="col-agent">Pi</th>
+              <td data-i18n="am.r7.bestfor" class="col-best">Anthropic, OpenAI, Gemini, and Bedrock models from one CLI</td>
               <td class="col-cli">pi --mode json -p ""</td>
-              <td data-i18n="am.r7.transport" class="col-text">JSONL events · per-turn subprocess</td>
               <td class="col-resume">--session</td>
-              <td data-i18n="am.r7.bestfor" class="col-best">Multi-backend (Anthropic / OpenAI / Gemini / Bedrock under one CLI)</td>
+              <td data-i18n="am.r7.transport" class="col-text">JSONL events · per-turn subprocess</td>
             </tr>
             <tr>
               <th scope="row" class="col-agent">Prime Agent</th>
+              <td data-i18n="am.r8.bestfor" class="col-best">Prime Agent subscriptions and provider API keys</td>
               <td class="col-cli">prime-agent -p --mode json</td>
-              <td class="col-text">JSONL events · per-turn subprocess</td>
               <td class="col-resume">--resume</td>
-              <td class="col-best">Prime Agent subscriptions and provider API keys</td>
+              <td data-i18n="am.r8.transport" class="col-text">JSONL events · per-turn subprocess</td>
             </tr>
           </tbody>
         </table>
@@ -426,11 +518,10 @@
         <span class="term-dot term-dot--green" aria-hidden="true"></span>
         <span class="terminal-bar__title">WORKFLOW.md</span>
       </div>
-      <pre class="term-pre" tabindex="0"><span class="muted"># pick an agent — one YAML line</span>
-<span class="ok">agent</span>:
-  <span class="ok">kind</span>: <span class="accent">claude</span>   <span class="muted"># codex | claude | gemini | agy | kiro | opencode | pi | prime-agent</span>
+      <pre class="term-pre term-pre--wrap"><span class="ok">agent</span>:
+  <span class="ok">kind</span>: <span class="accent">claude</span>
 
-<span class="muted"># or mix per ticket via card front-matter</span></pre>
+<span class="muted"># codex, claude, gemini, agy, kiro, opencode, pi, prime-agent</span></pre>
     </div>
   </div>
 </section>
@@ -438,7 +529,7 @@
 <!-- =========================================================
   Who is this for
 ========================================================== -->
-<section class="section section--alt">
+<section class="section">
   <div class="container section__body">
     <div class="section-head section-head--secondary">
       <h2 class="section-title">
@@ -448,24 +539,21 @@
 
     <div class="card-grid card-grid--fit">
       <div class="terminal-card card">
-        <div class="card__label card__label--secondary">SOLO</div>
-        <h3 data-i18n="who.c1.h" class="card__title">Solo devs</h3>
+        <h3 data-i18n="who.c1.h" class="card__title">Developers who work alone</h3>
         <p data-i18n="who.c1.b" class="card__body">
-          Running unattended overnight refactors across dozens of tickets while you sleep. macOS keep-awake stops the lock screen from killing your pipeline.
+          Queue many small cards and let them run overnight. On a Mac, Symphony keeps the computer awake while agents work.
         </p>
       </div>
       <div class="terminal-card card">
-        <div class="card__label card__label--secondary">TEAM</div>
         <h3 data-i18n="who.c2.h" class="card__title">Teams</h3>
         <p data-i18n="who.c2.b" class="card__body">
-          Parallelizing bug fixes, doc updates, or migration tickets across multiple coding agents simultaneously — without juggling multiple chat windows.
+          Handle bug fixes, documentation, and migrations at the same time. Planners add requests and approve results on the same board.
         </p>
       </div>
       <div class="terminal-card card">
-        <div class="card__label card__label--secondary">RESEARCH</div>
-        <h3 data-i18n="who.c3.h" class="card__title">Researchers &amp; reviewers</h3>
+        <h3 data-i18n="who.c3.h" class="card__title">People who compare agents</h3>
         <p data-i18n="who.c3.b" class="card__body">
-          Comparing how Codex, Claude Code, Gemini, AGY/Antigravity, Kiro, OpenCode, Pi, and Prime Agent tackle the same task side by side — identical prompts, identical workspaces.
+          Give the same task to different agents, each in its own workspace, and compare the results side by side.
         </p>
       </div>
     </div>
@@ -475,11 +563,11 @@
 <!-- =========================================================
   Final CTA
 ========================================================== -->
-<section class="section">
+<section class="section section--alt">
   <div class="container section__body--cta">
-    <h2 data-i18n="cta.title" class="cta-title">Stop juggling AI coding CLIs.</h2>
+    <h2 data-i18n="cta.title" class="cta-title">See four cards finish first.</h2>
     <p data-i18n="cta.sub" class="cta-sub">
-      One terminal. One Kanban. Eight agents working in parallel — visible, isolated, and yours.
+      The demo runs on your computer without an account, and you can delete it afterwards.
     </p>
     <div class="btn-row btn-row--center">
       <a href="#quickstart" class="btn btn--primary">
@@ -513,8 +601,7 @@
         <span class="brand__name">oh-my-symphony</span>
       </div>
       <p data-i18n="foot.desc" class="footer-desc">
-        A multi-agent fork of OpenAI's Symphony reference implementation.
-        Stop juggling AI coding CLIs — run them in parallel under one Kanban board.
+        A fork of OpenAI's Symphony reference implementation that runs eight kinds of AI coding agent on one Kanban board.
       </p>
     </div>
 

@@ -52,6 +52,10 @@ class StructuredLogger:
     def add_stream(self, stream: TextIO) -> None:
         self._streams.append(stream)
 
+    def set_stream(self, stream: TextIO) -> None:
+        """Send every line to *stream* only."""
+        self._streams = [stream]
+
     def _emit(self, level: int, level_name: str, message: str, **fields: Any) -> None:
         if level < self._level:
             return
@@ -92,10 +96,20 @@ def get_logger() -> StructuredLogger:
     return _default
 
 
+def _child_already_reaped(record: logging.LogRecord) -> bool:
+    """Drop asyncio's note about a child that `safe_proc_wait` collected first.
+
+    That helper reads the real exit code itself, so "Unknown child process pid
+    N, will report returncode 255" appears on healthy runs and reports nothing.
+    """
+    return not str(record.msg).startswith("Unknown child process pid")
+
+
 def configure_logging(level: str | None = None) -> StructuredLogger:
     if level is None:
         level = os.environ.get("SYMPHONY_LOG_LEVEL", "INFO")
     _default.set_level(getattr(logging, level.upper(), logging.INFO))
+    logging.getLogger("asyncio").addFilter(_child_already_reaped)
     return _default
 
 

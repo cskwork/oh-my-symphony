@@ -11,11 +11,20 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Web demo on the project site:** `/demo/` is the board from this checkout with the `symphony demo` tickets, played by a script inside the browser tab. It opens in the language of the landing page and says that it is a practice board. `scripts/build_site.py` builds it together with `docs/`, so it cannot fall behind a release.
+- **Decide from the Board:** a ticket that needs you now opens with the question, Approve and Request changes, and the checks at the top. A Blocked ticket opens with Open fix.
+- **`symphony demo --verbose`** prints the full log. By default the terminal shows only the board address, which opens in the `--lang` language, and one line per ticket move; the log is kept in `demo.log`.
 - **`symphony demo`:** creates a sample project and runs four tickets with a scripted agent, without an agent CLI, account, or model call. Worktrees, tests, the `verify:` gate, and merges are real. The board carries a "Demo board" note.
 - **Review evidence in the Inbox:** a ticket that waits for you now shows the agent's question beside Approve and Request changes, the last result of every check Symphony ran, and the changed files. A file opens the diff at that file, and merged tickets keep their diff. A failed load says so and can be retried. Served by `GET /api/v1/issues/{id}/review`.
 - **`SYMPHONY_WORKTREE_VENV=0`** skips the per-worktree virtual environment in the bundled setup script.
 
+### Changed
+- **Counts say what they mean:** "Working" counts only tickets with a running agent. Tickets that have not started, are paused, or wait for a dependency are in the new "Waiting" group, and archived or cancelled tickets are no longer "Done". The Board and the Inbox use the same counts.
+- **Landing page:** explains the problem, a comparison, and who does what in plain words; the first command box is `symphony demo`; phones get readable pictures, wrapped commands, and one block per agent.
+- **`symphony doctor`** names the agents that are installed, or `symphony demo`, when the configured agent is missing. `symphony project create` prints the next commands.
+
 ### Fixed
+- **SQLite error on every opened ticket:** the budget read used the run registry from another thread, logged `run_registry_error`, and degraded health.
 - **False "needs you":** finished tickets with a finished dependency, tickets that only wait for a moving dependency or a scheduled retry, and agent-run "Review" lanes no longer count as waiting for a person. "Done" no longer includes tickets in Human Review.
 - **Stats missed finished tickets:** a ticket the agent moves to Done in its last turn now counts in Tickets done, Done per day, and cycle time.
 - **Concurrent merges:** two tickets finishing together, or an approval during another merge, no longer send the second ticket to Blocked with `dirty_overlap`.
