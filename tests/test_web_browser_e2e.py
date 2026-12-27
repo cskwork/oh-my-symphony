@@ -1940,14 +1940,29 @@ async def test_e2e_audit_regressions(board_dir: Path) -> None:
                 classes = await badge.get_attribute("class") or ""
                 assert "run-status-ok" in classes and "run-status-failed" not in classes
 
-                # 2. Human Review card with a live exiting worker disables Approve & Request changes
+                # 2. Board drawer + Inbox for the same Human Review ticket share no duplicate DOM IDs,
+                #    and a live exiting worker disables Approve & Request changes.
+                await page.goto(f"{base_url}/#/board", wait_until="networkidle")
+                await page.locator('.card[data-issue-id="SEED-REVIEW"]').click()
+                await page.locator(".drawer-decision").wait_for()
+                await page.keyboard.press("Escape")
                 await page.goto(f"{base_url}/#/inbox", wait_until="networkidle")
                 await page.locator('.inbox-row[data-issue-id="SEED-REVIEW"]').click()
-                approve = page.locator('button[data-inbox-action="approve"]')
-                req_changes = page.locator('button[data-inbox-action="request-changes"]')
+                approve = page.locator('.inbox-canvas button[data-inbox-action="approve"]')
+                req_changes = page.locator('.inbox-canvas button[data-inbox-action="request-changes"]')
                 await approve.wait_for()
                 assert await approve.is_disabled()
                 assert await req_changes.is_disabled()
+                dup_ids = await page.evaluate(
+                    """() => {
+                        const counts = {};
+                        for (const el of document.querySelectorAll('[id]')) {
+                            counts[el.id] = (counts[el.id] || 0) + 1;
+                        }
+                        return Object.entries(counts).filter(([, n]) => n > 1);
+                    }"""
+                )
+                assert dup_ids == [], dup_ids
 
                 # 3. 200% browser text zoom stacks Inbox so canvas is not crushed
                 await page.evaluate("() => { document.documentElement.style.fontSize = '200%'; }")
